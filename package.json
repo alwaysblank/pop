@@ -4,14 +4,17 @@
   "description": "",
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc",
-    "test": "jest"
+    "build": "node ./build/build.js",
+    "analyze": "node ./build/analyze.js"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
+    "esbuild": "^0.28.2",
+    "esbuild-plugin-tsc": "^0.6.0",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",
     "typescript": "^6.0.3"
   },
+  "type": "module",
   "private": true
 }
