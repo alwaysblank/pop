@@ -13,6 +13,7 @@ describe('objectHasProps', () => {
 		[{nonexistent: 'string'} as PropertyRule, false],
 		[{nonexistent: 'undefined'} as PropertyRule, true],
 	])(`%j should be %s`, (props, result) => {
+		expect.assertions(1);
 		const object = {
 			sandwich: 'reuben',
 			cost: 2.50,
@@ -37,6 +38,7 @@ describe('logger', () => {
 			['warn' as Parameters<typeof logger>[0], 'logging to warn', [1,2,3]],
 			['error' as Parameters<typeof logger>[0], 'logging to error', [1,2,3]],
 		])('logging to console %s', (level, message, ...args) => {
+			expect.assertions(2);
 			logger(level, message, ...args);
 			const mock = console['info' === level ? 'log' : level];
 			expect(mock).toHaveBeenCalledWith(message, ...args);
@@ -44,6 +46,7 @@ describe('logger', () => {
 		});
 
 		it('should not log when level is invalid', () => {
+			expect.assertions(5);
 			logger('invalid' as Parameters<typeof logger>[0], 'logging to invalid');
 			expect(console.log).not.toHaveBeenCalled();
 			expect(console.debug).not.toHaveBeenCalled();
@@ -69,6 +72,7 @@ describe('logger', () => {
 			['warn' as Parameters<typeof logger>[0], 'logging to custom warn'],
 			['error' as Parameters<typeof logger>[0], 'logging to custom error'],
 		])('logging to custom %s', (level, message, ...args) => {
+			expect.assertions(2);
 			logger(level, message, ...args);
 			if(!window.pop_logger || !(level in window.pop_logger)) {
 				fail('pop_logger not initialized or level not found');
@@ -79,6 +83,7 @@ describe('logger', () => {
 		});
 
 		it('should not log when level is invalid', () => {
+			expect.assertions(8);
 			logger('invalid' as Parameters<typeof logger>[0], 'logging to invalid');
 			if(!window.pop_logger) {
 				fail('pop_logger not initialized');

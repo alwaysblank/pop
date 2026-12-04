@@ -9,12 +9,14 @@ const makeRule = (id: string, event = 'click'): Rule => ({
 
 describe('Rules', () => {
 	it('starts empty by default', () => {
+		expect.assertions(1);
 		const rules = new Rules();
 
 		expect(rules.rules()).toEqual([]);
 	});
 
 	it('loads rules passed to the constructor', () => {
+		expect.assertions(1);
 		const first = makeRule('first');
 		const second = makeRule('second', 'submit');
 		const rules = new Rules({}, [first, second]);
@@ -23,6 +25,7 @@ describe('Rules', () => {
 	});
 
 	it('adds a rule', () => {
+		expect.assertions(1);
 		const rule = makeRule('one');
 		const rules = new Rules();
 
@@ -32,6 +35,7 @@ describe('Rules', () => {
 	});
 
 	it('adds multiple rules', () => {
+		expect.assertions(1);
 		const first = makeRule('first');
 		const second = makeRule('second');
 		const rules = new Rules();
@@ -42,6 +46,7 @@ describe('Rules', () => {
 	});
 
 	it('ignores a rule with an ID that already exists', () => {
+		expect.assertions(2);
 		const first = makeRule('same-id', 'click');
 		const duplicate = makeRule('same-id', 'submit');
 		const rules = new Rules();
@@ -53,6 +58,7 @@ describe('Rules', () => {
 	});
 
 	it('calls onSet with the added rule and this Rules instance', () => {
+		expect.assertions(2);
 		const rule = makeRule('one');
 		const onSet = jest.fn();
 		const rules = new Rules({onSet});
@@ -64,6 +70,7 @@ describe('Rules', () => {
 	});
 
 	it('gets a rule by ID', () => {
+		expect.assertions(1);
 		const rule = makeRule('one');
 		const rules = new Rules({}, [rule]);
 
@@ -71,6 +78,7 @@ describe('Rules', () => {
 	});
 
 	it('gets a rule by rule object', () => {
+		expect.assertions(1);
 		const rule = makeRule('one');
 		const rules = new Rules({}, [rule]);
 
@@ -78,10 +86,12 @@ describe('Rules', () => {
 	});
 
 	it('returns undefined for an unknown ID', () => {
+		expect.assertions(1);
 		expect(new Rules().get('missing')).toBeUndefined();
 	});
 
 	it('returns rules in insertion order', () => {
+		expect.assertions(1);
 		const first = makeRule('first');
 		const second = makeRule('second');
 		const rules = new Rules({}, [first, second]);
@@ -90,6 +100,7 @@ describe('Rules', () => {
 	});
 
 	it('returns rules for an event', () => {
+		expect.assertions(1);
 		const clickRule = makeRule('click-rule', 'click');
 		const submitRule = makeRule('submit-rule', 'submit');
 		const rules = new Rules({}, [clickRule, submitRule]);
@@ -98,6 +109,7 @@ describe('Rules', () => {
 	});
 
 	it('returns all rules registered for the same event', () => {
+		expect.assertions(1);
 		const first = makeRule('first', 'click');
 		const second = makeRule('second', 'click');
 		const rules = new Rules({}, [first, second]);
@@ -106,12 +118,14 @@ describe('Rules', () => {
 	});
 
 	it('returns an empty array when no rules match an event', () => {
+		expect.assertions(1);
 		const rules = new Rules({}, [makeRule('one')]);
 
 		expect(rules.forEvent('submit')).toEqual([]);
 	});
 
 	it('deletes a rule by ID', () => {
+		expect.assertions(2);
 		const rule = makeRule('one');
 		const rules = new Rules({}, [rule]);
 
@@ -122,6 +136,7 @@ describe('Rules', () => {
 	});
 
 	it('deletes a rule by rule object', () => {
+		expect.assertions(1);
 		const rule = makeRule('one');
 		const rules = new Rules({}, [rule]);
 
@@ -131,6 +146,7 @@ describe('Rules', () => {
 	});
 
 	it('removes a deleted rule from its event results', () => {
+		expect.assertions(1);
 		const rule = makeRule('one', 'click');
 		const otherRule = makeRule('two', 'click');
 		const rules = new Rules({}, [rule, otherRule]);
@@ -141,6 +157,7 @@ describe('Rules', () => {
 	});
 
 	it('ignores deletion of an unknown ID', () => {
+		expect.assertions(1);
 		const rule = makeRule('one');
 		const rules = new Rules({}, [rule]);
 
@@ -150,6 +167,7 @@ describe('Rules', () => {
 	});
 
 	it('calls onDelete with the deleted rule and this Rules instance', () => {
+		expect.assertions(2);
 		const rule = makeRule('one');
 		const onDelete = jest.fn();
 		const rules = new Rules({onDelete}, [rule]);
@@ -161,6 +179,7 @@ describe('Rules', () => {
 	});
 
 	it('clears all rules', () => {
+		expect.assertions(3);
 		const rules = new Rules({}, [makeRule('first'), makeRule('second', 'submit')]);
 
 		rules.clear();
@@ -171,6 +190,7 @@ describe('Rules', () => {
 	});
 
 	it('calls onDelete for each cleared rule', () => {
+		expect.assertions(3);
 		const first = makeRule('first');
 		const second = makeRule('second');
 		const onDelete = jest.fn();
@@ -184,16 +204,19 @@ describe('Rules', () => {
 	});
 
 	it('resolves a rule object to its ID', () => {
+		expect.assertions(1);
 		const rule = makeRule('one');
 
 		expect(Rules.resolveId(rule)).toBe('one');
 	});
 
 	it('resolves an ID to itself', () => {
+		expect.assertions(1);
 		expect(Rules.resolveId('one')).toBe('one');
 	});
 
 	it('recognizes a valid rule', () => {
+		expect.assertions(1);
 		expect(Rules.isRule(makeRule('one'))).toBe(true);
 	});
 
@@ -204,6 +227,7 @@ describe('Rules', () => {
 		{...makeRule('one'), matchers: ['[']},
 		{...makeRule('one'), extractors: [{source: [], type: 'UNKNOWN', key: 'value'}]},
 	])('rejects an invalid rule: %p', (rule) => {
+		expect.assertions(1);
 		expect(Rules.isRule(rule)).toBe(false);
 	});
 });

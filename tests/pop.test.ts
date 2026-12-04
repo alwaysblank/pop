@@ -9,6 +9,7 @@ const makeRule = (id: string, event = 'click', selector = 'button', source = '"v
 });
 
 it('makeRule generates valid rules', () => {
+	expect.assertions(1);
 	expect(Rules.isRule(makeRule('one'))).toBe(true);
 });
 
@@ -20,10 +21,12 @@ describe('Pop', () => {
 	});
 
 	it('starts with no rules', () => {
+		expect.assertions(1);
 		expect(new Pop(dispatcher, 'pop/dispatch').rules.rules()).toEqual([]);
 	});
 
 	it('adds queued rules as they are pushed', () => {
+		expect.assertions(1);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		const rule = makeRule('one');
 
@@ -33,6 +36,7 @@ describe('Pop', () => {
 	});
 
 	it('exposes the queue passed to the constructor', () => {
+		expect.assertions(1);
 		const queue: Rule[] = [];
 		const pop = new Pop(dispatcher, 'pop/dispatch', queue);
 
@@ -40,6 +44,7 @@ describe('Pop', () => {
 	});
 
 	it('replaces its queue and clears existing rules', () => {
+		expect.assertions(3);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		pop.rules.add(makeRule('existing'));
 		const queue: Rule[] = [];
@@ -56,6 +61,7 @@ describe('Pop', () => {
 	});
 
 	it('replaces its rules from an array', () => {
+		expect.assertions(1);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		const first = makeRule('first');
 		const second = makeRule('second', 'submit');
@@ -66,6 +72,7 @@ describe('Pop', () => {
 	});
 
 	it('replaces its rules from another Rules collection', () => {
+		expect.assertions(1);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		const rule = makeRule('one');
 
@@ -75,6 +82,7 @@ describe('Pop', () => {
 	});
 
 	it('clears rules when flushed', () => {
+		expect.assertions(1);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		pop.rules.add(makeRule('one'));
 
@@ -84,6 +92,7 @@ describe('Pop', () => {
 	});
 
 	it('removes a rule and unregisters its event listener', () => {
+		expect.assertions(1);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		const rule = makeRule('one');
 		pop.rules.add(rule);
@@ -94,6 +103,7 @@ describe('Pop', () => {
 	});
 
 	it('does not dispatch when no rules are registered for an event', () => {
+		expect.assertions(1);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		const onDispatch = jest.fn();
 		dispatcher.addEventListener('pop/dispatch', onDispatch);
@@ -104,6 +114,7 @@ describe('Pop', () => {
 	});
 
 	it('extracts matching event-path elements and dispatches their data', () => {
+		expect.assertions(2);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		const rule = makeRule('label', 'click', 'button', './/span/text()');
 		pop.rules.add(rule);
@@ -120,6 +131,7 @@ describe('Pop', () => {
 	});
 
 	it('dispatches an empty result when the event path has no matching element', () => {
+		expect.assertions(2);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		pop.rules.add(makeRule('label'));
 		const onDispatch = jest.fn();
@@ -134,6 +146,7 @@ describe('Pop', () => {
 	});
 
 	it('dispatches separately for each rule matching the event', () => {
+		expect.assertions(3);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		const source = './/span/text()';
 		pop.rules.add(makeRule('first', 'click', 'button', source), makeRule('second', 'click', 'button', source));
@@ -151,6 +164,7 @@ describe('Pop', () => {
 	});
 
 	it('handles dispatched events after rules are registered on its dispatcher', () => {
+		expect.assertions(1);
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		pop.rules.add(makeRule('label'));
 		const onDispatch = jest.fn();

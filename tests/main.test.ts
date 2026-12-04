@@ -21,6 +21,7 @@ describe('main entry point', () => {
 	});
 
 	it('initializes window.pop with an empty queue when none exists', () => {
+		expect.assertions(3);
 		jest.isolateModules(() => {
 			require('../src/main');
 		});
@@ -31,6 +32,7 @@ describe('main entry point', () => {
 	});
 
 	it('initializes window.pop with a preexisting rule queue', () => {
+		expect.assertions(2);
 		const rule = makeRule();
 		(window as Window & {pop?: {queue: Rule[]}}).pop = {queue: [rule]};
 

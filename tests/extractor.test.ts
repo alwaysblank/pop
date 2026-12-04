@@ -20,44 +20,54 @@ describe('extractor', () => {
 			['BOOLEAN' as Type, 'false', false],
 			['BOOLEAN' as Type, 0, false],
 		])('conforms %p value %p to %p', (type, value, expected) => {
+			expect.assertions(1);
 			expect(makeValueConformer(type)(value)).toBe(expected);
 		});
 
 		it('does not convert undefined', () => {
+			expect.assertions(1);
 			expect(makeValueConformer('STRING')(undefined)).toBeUndefined();
 		});
 
 		it('does not convert a non-numeric string to a number', () => {
+			expect.assertions(1);
 			expect(makeValueConformer('NUMBER')('not a number')).toBeUndefined();
 		});
 
 		it('does not convert objects to numbers', () => {
+			expect.assertions(1);
 			expect(makeValueConformer('NUMBER')({})).toBeUndefined();
 		});
 
 		it('returns undefined for an unsupported value type', () => {
+			expect.assertions(1);
 			expect(makeValueConformer('UNKNOWN' as Type)(42)).toBeUndefined();
 		});
 	});
 
-	describe('source validation', () => {
+		describe('source validation', () => {
 		it.each(['"text"', '""'])('recognizes a quoted string source: %s', (source) => {
+			expect.assertions(1);
 			expect(isStringSource(source)).toBe(true);
 		});
 
 		it.each(['text', "'text'", '"unfinished'])('rejects a non-literal string source: %s', (source) => {
+			expect.assertions(1);
 			expect(isStringSource(source)).toBe(false);
 		});
 
 		it('recognizes a valid XPath source', () => {
+			expect.assertions(1);
 			expect(isXPathSource('.//span')).toBe(true);
 		});
 
 		it('rejects an invalid XPath source', () => {
+			expect.assertions(1);
 			expect(isXPathSource('//*[')).toBe(false);
 		});
 
 		it('recognizes a valid extractor definition', () => {
+			expect.assertions(1);
 			const definition: ExtractorDefinition = {
 				source: ['"constant"', './/span'],
 				type: 'STRING',
@@ -73,6 +83,7 @@ describe('extractor', () => {
 			{source: ['not a source'], type: 'STRING', key: 'value'},
 			{source: ['"constant"'], type: 'UNKNOWN', key: 'value'},
 		])('rejects an invalid extractor definition: %p', (definition) => {
+			expect.assertions(1);
 			expect(isExtractorRule(definition)).toBe(false);
 		});
 	});
@@ -80,6 +91,7 @@ describe('extractor', () => {
 	describe('makeXPathParser', () => {
 		beforeEach(jest.resetAllMocks);
 		it('targeting context element', () => {
+			expect.assertions(9);
 			const element = document.createElement('div');
 			element.setAttribute('data-value', '12');
 			element.innerHTML = '<span data-value="13" data-child="true">13</span><div data-value="14"></div>';
@@ -109,6 +121,7 @@ describe('extractor', () => {
 			['NUMBER' as Type, 'number(.//span)', 12],
 			['BOOLEAN' as Type, 'boolean(.//span)', true],
 		])('evaluates a %s XPath value', (type, path, expected) => {
+			expect.assertions(1);
 			const element = document.createElement('div');
 			element.innerHTML = '<span>12</span>';
 
@@ -116,10 +129,12 @@ describe('extractor', () => {
 		});
 
 		it('returns undefined for an invalid XPath', () => {
+			expect.assertions(1);
 			expect(makeXPathParser(document.createElement('div'))('STRING')('//*[')).toBeUndefined();
 		});
 
 		it('returns undefined when XPath evaluation produces an unexpected result type', () => {
+			expect.assertions(1);
 			const evaluate = jest.spyOn(XPathExpression.prototype, 'evaluate').mockReturnValue({
 				resultType: XPathResult.NUMBER_TYPE,
 			} as XPathResult);
@@ -132,6 +147,7 @@ describe('extractor', () => {
 		});
 
 		it('returns undefined for an unsupported XPath result type', () => {
+			expect.assertions(1);
 			const evaluate = jest.spyOn(XPathExpression.prototype, 'evaluate').mockReturnValue({
 				resultType: undefined,
 			} as unknown as XPathResult);
@@ -144,6 +160,7 @@ describe('extractor', () => {
 		});
 
 		it('returns undefined when XPath evaluation throws', () => {
+			expect.assertions(1);
 			const evaluate = jest.spyOn(XPathExpression.prototype, 'evaluate').mockImplementation(() => {
 				throw new Error('evaluation failed');
 			});
@@ -158,6 +175,7 @@ describe('extractor', () => {
 
 	describe('makeExtractionHandler', () => {
 		it('stores a quoted string source under its key', () => {
+			expect.assertions(2);
 			const data = {};
 			const element = document.createElement('div');
 			const extract = makeExtractionHandler(data)(element)('STRING');
@@ -167,6 +185,7 @@ describe('extractor', () => {
 		});
 
 		it('stores an XPath value under its key', () => {
+			expect.assertions(2);
 			const data = {};
 			const element = document.createElement('div');
 			element.innerHTML = '<span>12</span>';
@@ -177,6 +196,7 @@ describe('extractor', () => {
 		});
 
 		it('does not store a source that cannot be parsed', () => {
+			expect.assertions(2);
 			const data = {};
 			const element = document.createElement('div');
 			const extract = makeExtractionHandler(data)(element)('STRING');
@@ -185,6 +205,7 @@ describe('extractor', () => {
 		});
 
 		it('does not store a value that cannot be conformed to its type', () => {
+			expect.assertions(2);
 			const data = {};
 			const extract = makeExtractionHandler(data)(document.createElement('div'))('NUMBER');
 			expect(extract('key', '"not a number"')).toBe(false);
