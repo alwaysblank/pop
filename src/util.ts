@@ -75,5 +75,5 @@ export const logger = (level: 'info'|'debug'|'warn'|'error', message: string, ..
 			logger = window?.pop_logger?.error || console.error;
 			break;
 	}
-	logger(message, ...args);
+	logger && logger(message, ...args);
 }
