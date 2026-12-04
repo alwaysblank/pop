@@ -17,7 +17,7 @@ describe('extractor', () => {
 			['NUMBER' as Type, '42', 42],
 			['NUMBER' as Type, true, 1],
 			['NUMBER' as Type, false, 0],
-			['BOOLEAN' as Type, 'false', true],
+			['BOOLEAN' as Type, 'false', false],
 			['BOOLEAN' as Type, 0, false],
 		])('conforms %p value %p to %p', (type, value, expected) => {
 			expect(makeValueConformer(type)(value)).toBe(expected);
