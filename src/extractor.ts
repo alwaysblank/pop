@@ -1,4 +1,4 @@
-import {CollectedData, logger, objectHasProps} from './util';
+import {CollectedData, logger, objectHasProps, unquote} from './util';
 import {getXPathExpression} from './xpath';
 
 export type XPathSource = string;
@@ -33,7 +33,7 @@ const makeExtractionHandler = (data: CollectedData) => {
 			return (source: Source) => {
 				let value;
 				if (isStringSource(source)) {
-					value = conformer(source);
+					value = conformer(unquote(source));
 				} else if (isXPathSource(source)) {
 					value = conformer(parser(source));
 				} else {

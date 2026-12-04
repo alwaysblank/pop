@@ -18,7 +18,7 @@ class Pop {
 			onSet: (rule: Rule) => this.dispatcher.addEventListener(rule.event, this, {signal: this.controller.signal}),
 			onDelete: (rule: Rule) => this.dispatcher.removeEventListener(rule.event, this),
 		});
-		this.queue = queue;
+		this._queue = makeQueue(queue, (rule: Rule) => this._rules.add(rule));
 	}
 
 	get queue(): typeof this._queue {

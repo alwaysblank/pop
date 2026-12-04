@@ -1,0 +1,146 @@
+import makeExtractionHandler, {
+	isExtractorRule,
+	isStringSource,
+	isXPathSource,
+	makeValueConformer,
+	makeXPathParser,
+	type ExtractorDefinition,
+	type Type,
+} from '../src/extractor';
+
+describe('extractor', () => {
+	describe('makeValueConformer', () => {
+		it.each([
+			['STRING' as Type, 42, '42'],
+			['STRING' as Type, false, 'false'],
+			['NUMBER' as Type, 42, 42],
+			['NUMBER' as Type, '42', 42],
+			['NUMBER' as Type, true, 1],
+			['NUMBER' as Type, false, 0],
+			['BOOLEAN' as Type, 'false', true],
+			['BOOLEAN' as Type, 0, false],
+		])('conforms %p value %p to %p', (type, value, expected) => {
+			expect(makeValueConformer(type)(value)).toBe(expected);
+		});
+
+		it('does not convert undefined', () => {
+			expect(makeValueConformer('STRING')(undefined)).toBeUndefined();
+		});
+
+		it('does not convert a non-numeric string to a number', () => {
+			expect(makeValueConformer('NUMBER')('not a number')).toBeUndefined();
+		});
+
+		it('does not convert objects to numbers', () => {
+			expect(makeValueConformer('NUMBER')({})).toBeUndefined();
+		});
+	});
+
+	describe('source validation', () => {
+		it.each(['"text"', '""'])('recognizes a quoted string source: %s', (source) => {
+			expect(isStringSource(source)).toBe(true);
+		});
+
+		it.each(['text', "'text'", '"unfinished'])('rejects a non-literal string source: %s', (source) => {
+			expect(isStringSource(source)).toBe(false);
+		});
+
+		it('recognizes a valid XPath source', () => {
+			expect(isXPathSource('.//span')).toBe(true);
+		});
+
+		it('rejects an invalid XPath source', () => {
+			expect(isXPathSource('//*[')).toBe(false);
+		});
+
+		it('recognizes a valid extractor definition', () => {
+			const definition: ExtractorDefinition = {
+				source: ['"constant"', './/span'],
+				type: 'STRING',
+				key: 'value',
+			};
+
+			expect(isExtractorRule(definition)).toBe(true);
+		});
+
+		it.each([
+			{},
+			{source: '"constant"', type: 'STRING', key: 'value'},
+			{source: ['not a source'], type: 'STRING', key: 'value'},
+			{source: ['"constant"'], type: 'UNKNOWN', key: 'value'},
+		])('rejects an invalid extractor definition: %p', (definition) => {
+			expect(isExtractorRule(definition)).toBe(false);
+		});
+	});
+
+	describe('makeXPathParser', () => {
+		it.each([
+			['STRING' as Type, 'string(.//span)', '12'],
+			['NUMBER' as Type, 'number(.//span)', 12],
+			['BOOLEAN' as Type, 'boolean(.//span)', true],
+		])('evaluates a %s XPath value', (type, path, expected) => {
+			const element = document.createElement('div');
+			element.innerHTML = '<span>12</span>';
+
+			expect(makeXPathParser(element)(type)(path)).toBe(expected);
+		});
+
+		it('returns undefined for an invalid XPath', () => {
+			expect(makeXPathParser(document.createElement('div'))('STRING')('//*[')).toBeUndefined();
+		});
+	});
+
+	describe('makeExtractionHandler', () => {
+		it('stores a quoted string source under its key', () => {
+			const data = {};
+			const element = document.createElement('div');
+			const extract = makeExtractionHandler(data)(element)({
+				source: [],
+				type: 'STRING',
+				key: 'label',
+			});
+
+			expect(extract('"hello"')).toBe(true);
+			expect(data).toEqual({label: 'hello'});
+		});
+
+		it('stores an XPath value under its key', () => {
+			const data = {};
+			const element = document.createElement('div');
+			element.innerHTML = '<span>12</span>';
+			const extract = makeExtractionHandler(data)(element)({
+				source: [],
+				type: 'NUMBER',
+				key: 'count',
+			});
+
+			expect(extract('count(.//span)')).toBe(true);
+			expect(data).toEqual({count: 1});
+		});
+
+		it('does not store a source that cannot be parsed', () => {
+			const data = {};
+			const element = document.createElement('div');
+			const extract = makeExtractionHandler(data)(element)({
+				source: [],
+				type: 'STRING',
+				key: 'value',
+			});
+
+			expect(extract('not a source')).toBe(false);
+			expect(data).toEqual({});
+		});
+
+		it('does not store a value that cannot be conformed to its type', () => {
+			const data = {};
+			const extract = makeExtractionHandler(data)(document.createElement('div'))({
+				source: [],
+				type: 'NUMBER',
+				key: 'value',
+			});
+
+			expect(extract('"not a number"')).toBe(false);
+			expect(data).toEqual({});
+		});
+	});
+});
