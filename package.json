@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "main": "dist/index.js",
+  "module": "src/pop.ts",
   "scripts": {
     "build": "node ./build/build.js",
     "analyze": "node ./build/analyze.js",
