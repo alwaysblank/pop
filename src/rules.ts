@@ -29,6 +29,7 @@ class Rules {
 			if (this._rules.has(rule.id)) continue; // Only add nonexistent rules.
 			this._rules.set(rule.id, rule);
 			this._byEvent.set(rule.event, [...(this._byEvent.get(rule.event) ?? []), rule.id]);
+			if (this.config.onSet) this.config.onSet(rule, this);
 		}
 	}
 
