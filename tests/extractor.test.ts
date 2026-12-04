@@ -78,6 +78,32 @@ describe('extractor', () => {
 	});
 
 	describe('makeXPathParser', () => {
+		beforeEach(jest.resetAllMocks);
+		it('targeting context element', () => {
+			const element = document.createElement('div');
+			element.setAttribute('data-value', '12');
+			element.innerHTML = '<span data-value="13" data-child="true">13</span><div data-value="14"></div>';
+
+			// Match root div if it meets the condition.
+			expect(makeXPathParser(element)('STRING')('self::div[@data-value="12"]/@data-value')).toBe('12');
+			// Current node (.) cannot be tested in this way; use `self::<test>`.
+			expect(makeXPathParser(element)('STRING')('.div[@data-value="12"]/@data-value')).toBeUndefined()
+			// Fail to match root div if it does not meet condition.
+			expect(makeXPathParser(element)('STRING')('self::div[@data-value="14"]/@data-value')).toBeUndefined();
+			// Current node (.) cannot be tested in this way; use `self::<test>`.
+			expect(makeXPathParser(element)('STRING')('./[@data-value="14"]/@data-value')).toBeUndefined();
+			// Return [data-value] attribute of the current (result) element.
+			expect(makeXPathParser(element)('STRING')('./@data-value')).toBe('12');
+			// Current (result) element has no [data-child] attribute.
+			expect(makeXPathParser(element)('STRING')('./@data-child')).toBeUndefined();
+			// Return the first item with a [data-value] attribute.
+			expect(makeXPathParser(element)('STRING')('.//@data-value')).toBe('12');
+			// Return the first item with a [data-child] attribute.
+			expect(makeXPathParser(element)('STRING')('.//@data-child')).toBe('true');
+			// Return span beneath current (result) element.
+			expect(makeXPathParser(element)('STRING')('./span/@data-value')).toBe('13');
+		});
+
 		it.each([
 			['STRING' as Type, 'string(.//span)', '12'],
 			['NUMBER' as Type, 'number(.//span)', 12],
