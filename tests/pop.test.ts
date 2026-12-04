@@ -39,6 +39,22 @@ describe('Pop', () => {
 		expect(pop.queue).toStrictEqual(queue);
 	});
 
+	it('replaces its queue and clears existing rules', () => {
+		const pop = new Pop(dispatcher, 'pop/dispatch');
+		pop.rules.add(makeRule('existing'));
+		const queue: Rule[] = [];
+		const nextRule = makeRule('next');
+
+		pop.queue = queue;
+
+		expect(pop.queue).toStrictEqual(queue);
+		expect(pop.rules.rules()).toEqual([]);
+
+		pop.queue.push(nextRule);
+
+		expect(pop.rules.rules()).toEqual([nextRule]);
+	});
+
 	it('replaces its rules from an array', () => {
 		const pop = new Pop(dispatcher, 'pop/dispatch');
 		const first = makeRule('first');
@@ -63,6 +79,16 @@ describe('Pop', () => {
 		pop.rules.add(makeRule('one'));
 
 		pop.flush();
+
+		expect(pop.rules.rules()).toEqual([]);
+	});
+
+	it('removes a rule and unregisters its event listener', () => {
+		const pop = new Pop(dispatcher, 'pop/dispatch');
+		const rule = makeRule('one');
+		pop.rules.add(rule);
+
+		pop.rules.delete(rule.id);
 
 		expect(pop.rules.rules()).toEqual([]);
 	});

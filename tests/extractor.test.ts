@@ -34,6 +34,10 @@ describe('extractor', () => {
 		it('does not convert objects to numbers', () => {
 			expect(makeValueConformer('NUMBER')({})).toBeUndefined();
 		});
+
+		it('returns undefined for an unsupported value type', () => {
+			expect(makeValueConformer('UNKNOWN' as Type)(42)).toBeUndefined();
+		});
 	});
 
 	describe('source validation', () => {
@@ -87,6 +91,42 @@ describe('extractor', () => {
 
 		it('returns undefined for an invalid XPath', () => {
 			expect(makeXPathParser(document.createElement('div'))('STRING')('//*[')).toBeUndefined();
+		});
+
+		it('returns undefined when XPath evaluation produces an unexpected result type', () => {
+			const evaluate = jest.spyOn(XPathExpression.prototype, 'evaluate').mockReturnValue({
+				resultType: XPathResult.NUMBER_TYPE,
+			} as XPathResult);
+
+			try {
+				expect(makeXPathParser(document.createElement('div'))('STRING')('.//span')).toBeUndefined();
+			} finally {
+				evaluate.mockRestore();
+			}
+		});
+
+		it('returns undefined for an unsupported XPath result type', () => {
+			const evaluate = jest.spyOn(XPathExpression.prototype, 'evaluate').mockReturnValue({
+				resultType: undefined,
+			} as unknown as XPathResult);
+
+			try {
+				expect(makeXPathParser(document.createElement('div'))('UNKNOWN' as Type)('.//span')).toBeUndefined();
+			} finally {
+				evaluate.mockRestore();
+			}
+		});
+
+		it('returns undefined when XPath evaluation throws', () => {
+			const evaluate = jest.spyOn(XPathExpression.prototype, 'evaluate').mockImplementation(() => {
+				throw new Error('evaluation failed');
+			});
+
+			try {
+				expect(makeXPathParser(document.createElement('div'))('STRING')('.//span')).toBeUndefined();
+			} finally {
+				evaluate.mockRestore();
+			}
 		});
 	});
 
