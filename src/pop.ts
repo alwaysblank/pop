@@ -57,9 +57,9 @@ class Pop {
 			for (let i = 0; i < elements.length; i++) {
 				const needsExtractor = needsElement(elements[i]);
 				for (let j = 0; j < rule.extractors.length; j++) {
-					const parseSource = needsExtractor(rule.extractors[j]);
+					const parseSource = needsExtractor(rule.extractors[j].type);
 					for (let k = 0; k < rule.extractors[j].source.length; k++) {
-						parseSource(rule.extractors[j].source[k]);
+						parseSource(rule.extractors[j].key, rule.extractors[j].source[k]);
 					}
 				}
 			}

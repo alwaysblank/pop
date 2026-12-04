@@ -134,13 +134,9 @@ describe('extractor', () => {
 		it('stores a quoted string source under its key', () => {
 			const data = {};
 			const element = document.createElement('div');
-			const extract = makeExtractionHandler(data)(element)({
-				source: [],
-				type: 'STRING',
-				key: 'label',
-			});
+			const extract = makeExtractionHandler(data)(element)('STRING');
 
-			expect(extract('"hello"')).toBe(true);
+			expect(extract('label', '"hello"')).toBe(true);
 			expect(data).toEqual({label: 'hello'});
 		});
 
@@ -148,38 +144,24 @@ describe('extractor', () => {
 			const data = {};
 			const element = document.createElement('div');
 			element.innerHTML = '<span>12</span>';
-			const extract = makeExtractionHandler(data)(element)({
-				source: [],
-				type: 'NUMBER',
-				key: 'count',
-			});
+			const extract = makeExtractionHandler(data)(element)('NUMBER');
 
-			expect(extract('count(.//span)')).toBe(true);
+			expect(extract('count', 'count(.//span)')).toBe(true);
 			expect(data).toEqual({count: 1});
 		});
 
 		it('does not store a source that cannot be parsed', () => {
 			const data = {};
 			const element = document.createElement('div');
-			const extract = makeExtractionHandler(data)(element)({
-				source: [],
-				type: 'STRING',
-				key: 'value',
-			});
-
-			expect(extract('not a source')).toBe(false);
+			const extract = makeExtractionHandler(data)(element)('STRING');
+			expect(extract('key', 'not a source')).toBe(false);
 			expect(data).toEqual({});
 		});
 
 		it('does not store a value that cannot be conformed to its type', () => {
 			const data = {};
-			const extract = makeExtractionHandler(data)(document.createElement('div'))({
-				source: [],
-				type: 'NUMBER',
-				key: 'value',
-			});
-
-			expect(extract('"not a number"')).toBe(false);
+			const extract = makeExtractionHandler(data)(document.createElement('div'))('NUMBER');
+			expect(extract('key', '"not a number"')).toBe(false);
 			expect(data).toEqual({});
 		});
 	});
