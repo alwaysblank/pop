@@ -12,4 +12,4 @@ jobs:
           scope: "@alwaysblank"
       - run: npm ci
       - run: npm test
-      - run: npm analyze
+      - run: npm run analyze
