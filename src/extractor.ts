@@ -61,7 +61,11 @@ export const makeValueConformer = (expectedType: ExtractorDefinition['type']) =>
 		if ('boolean' === typeof value) return value ? 1 : 0;
 		else return undefined;
 	}
-	if ('BOOLEAN' === expectedType) return !!value;
+	if ('BOOLEAN' === expectedType) {
+		if ('false' === value) return false;
+		if ('true' === value) return true;
+		return !!value;
+	}
 
 	return undefined
 }
