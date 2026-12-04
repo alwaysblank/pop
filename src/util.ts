@@ -77,36 +77,3 @@ export const logger = (level: 'info'|'debug'|'warn'|'error', message: string, ..
 	}
 	logger(message, ...args);
 }
-
-const selectorFragment = document.createDocumentFragment();
-const validSelectorCache = new Set();
-const invalidSelectorCache = new Set();
-
-export const isCSSSelector = (selector: unknown): selector is CSSSelector => {
-	if (typeof selector !== 'string' || '' === selector.trim()) return false;
-	if (invalidSelectorCache.has(selector)) return false;
-	if (validSelectorCache.has(selector)) return true;
-	try {
-		selectorFragment.querySelector(selector);
-		validSelectorCache.add(selector);
-	} catch {
-		invalidSelectorCache.add(selector);
-	}
-
-	return isCSSSelector(selector);
-};
-
-const expressionCache = new Map<string, XPathExpression>();
-const expressionEvaluator = new XPathEvaluator();
-export const getXPathExpression = (pathString: string): undefined | XPathExpression => {
-	if (expressionCache.has(pathString)) {
-		return expressionCache.get(pathString);
-	}
-	try {
-		const expression = expressionEvaluator.createExpression(pathString);
-		expressionCache.set(pathString, expression);
-		return expression;
-	} catch (e) {
-		return undefined;
-	}
-}

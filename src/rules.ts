@@ -1,5 +1,6 @@
-import {CSSSelector, isCSSSelector, objectHasProps} from './util';
+import {CSSSelector, objectHasProps} from './util';
 import {ExtractorDefinition, isExtractorRule} from './extractor';
+import {isCSSSelector} from './selector';
 
 export type EventName = string;
 export type UniqueID = string;
