@@ -1,11 +1,9 @@
 import Rules, {Rule} from '../src/rules';
+import {Type} from '../src/extractor';
 
-const makeRule = (id: string, event = 'click'): Rule => ({
-	id,
-	event,
-	matchers: ['div'],
-	extractors: [{source: ['"value"'], type: 'STRING', key: 'value'}],
-});
+const makeRule = (id: string, trigger: string = 'click', channel: string = 'test/channel', matchers = ['button'], extractors = [{source: ['"value"'], type: 'STRING' as Type, key: 'value'}] ): Rule => {
+	return { id, trigger, channel, matchers, extractors };
+};
 
 describe('Rules', () => {
 	it('starts empty by default', () => {
@@ -230,4 +228,15 @@ describe('Rules', () => {
 		expect.assertions(1);
 		expect(Rules.isRule(rule)).toBe(false);
 	});
+
+	it.each([
+		{} as Rule,
+		{id: 'one'} as Rule,
+		{id: 'one', event: 1, matchers: [], extractors: []} as unknown as Rule,
+		{...makeRule('one'), matchers: ['[']} as Rule,
+		{...makeRule('one'), extractors: [{source: [], type: 'UNKNOWN', key: 'value'}]} as unknown as Rule,
+	])('will not create invalid rules: %p', ({id, trigger, channel, matchers, extractors}) => {
+		expect.assertions(1);
+		expect(() => Rules.createRule(id, trigger, channel, matchers, extractors)).toThrow('Invalid rule');
+	})
 });

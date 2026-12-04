@@ -2,11 +2,13 @@ import {CSSSelector, objectHasProps} from './util';
 import {ExtractorDefinition, isExtractorRule} from './extractor';
 import {isCssSelector} from './selector';
 
-export type EventName = string;
+export type Trigger = string; // Event to watch for capture.
+export type Channel = string; // Event to dispatch on.
 export type UniqueID = string;
 export type Rule = {
 	id: UniqueID;
-	event: EventName;
+	trigger: Trigger;
+	channel: Channel;
 	matchers: CSSSelector[];
 	extractors: ExtractorDefinition[];
 }
@@ -17,7 +19,7 @@ export type RulesConfig = {
 
 class Rules {
 	private _rules: Map<UniqueID, Rule> = new Map();
-	private _byEvent: Map<EventName, UniqueID[]> = new Map();
+	private _byEvent: Map<Trigger, UniqueID[]> = new Map();
 
 	constructor(private config: Partial<RulesConfig> = {}, rules: Rule[] = []) {
 		this.add(...rules);
@@ -28,7 +30,7 @@ class Rules {
 			const rule = rules[i];
 			if (this._rules.has(rule.id)) continue; // Only add nonexistent rules.
 			this._rules.set(rule.id, rule);
-			this._byEvent.set(rule.event, [...(this._byEvent.get(rule.event) ?? []), rule.id]);
+			this._byEvent.set(rule.trigger, [...(this._byEvent.get(rule.trigger) ?? []), rule.id]);
 			if (this.config.onSet) this.config.onSet(rule, this);
 		}
 	}
@@ -38,7 +40,7 @@ class Rules {
 			const id = Rules.resolveId(ids[i]);
 			const rule = this._rules.get(id);
 			if (!Rules.isRule(rule)) continue; // Doesn't exist, so nothing to do.
-			this._byEvent.set(rule.event, this._byEvent.get(rule.event)?.filter(r => r !== id) ?? []);
+			this._byEvent.set(rule.trigger, this._byEvent.get(rule.trigger)?.filter(r => r !== id) ?? []);
 			this._rules.delete(id);
 			if (this.config.onDelete) this.config.onDelete(rule, this);
 		}
@@ -57,13 +59,13 @@ class Rules {
 		this.delete(...this._rules.keys());
 	}
 
-	forEvent(event: EventName): Rule[] {
+	forEvent(event: Trigger): Rule[] {
 		const ids = this._byEvent.get(event) ?? [];
 		return ids.map(id => this._rules.get(id)).filter(Rules.isRule);
 	}
 
 	static resolveId(id: UniqueID|Rule): UniqueID {
-		if (Rules.isRule(id)) {
+		if (this.isRule(id)) {
 			return id.id;
 		}
 		return id;
@@ -72,7 +74,8 @@ class Rules {
 	static isRule(rule: any): rule is Rule {
 		if (!objectHasProps(rule, {
 			id: 'string',
-			event: 'string',
+			trigger: 'string',
+			channel: 'string',
 			matchers: 'array',
 			extractors: 'array',
 		})) {
@@ -80,6 +83,20 @@ class Rules {
 		}
 
 		return rule.matchers.every(isCssSelector) && rule.extractors.every(isExtractorRule);
+	}
+
+	static createRule(
+		id: UniqueID,
+		trigger: Trigger,
+		channel: Channel,
+		matchers: CSSSelector[],
+		extractors: ExtractorDefinition[],
+	): Rule {
+		const rule = {id, trigger, channel, matchers, extractors};
+		if (!this.isRule(rule)) {
+			throw new TypeError('Invalid rule');
+		}
+		return rule;
 	}
 }
 
