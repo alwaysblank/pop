@@ -1,14 +1,12 @@
 import Pop from '../src/pop';
 import Rules, {type Rule} from '../src/rules';
-import queue from '../src/queue';
 
 const makeRule = (id: string, trigger: string = 'click', channel: string = 'test/channel', selector = 'button', source = '"value"'): Rule => {
 	return Rules.createRule(
 		id,
 		trigger,
 		channel,
-		[selector],
-		[{source: [source], type: 'STRING', key: id}],
+		[{selector, action: 'COLLECT', collectors: [{sources: [source], type: 'STRING', key: id}]}],
 	)
 };
 
@@ -194,8 +192,8 @@ describe('Pop', () => {
 		const pop = new Pop(dispatcher);
 		const channel = 'channel/click';
 		dispatcher.addEventListener(channel, onDispatch);
-		// There is no `img` element in the button, and if there was it would have no text.
-		const rule = makeRule('label', 'click', channel, 'button', './/img/text()');
+		// There is no `img` element in the event path, so this matcher does not run.
+		const rule = makeRule('label', 'click', channel, 'img');
 		pop.rules.add(rule);
 		expect(onDispatch).not.toHaveBeenCalled();
 
@@ -221,5 +219,95 @@ describe('Pop', () => {
 		expect(onDispatch).toHaveBeenCalledTimes(2);
 		expect(onDispatch.mock.calls[0][0]).toMatchObject({detail: {first: 'Submit'}});
 		expect(onDispatch.mock.calls[1][0]).toMatchObject({detail: {second: 'Submit'}});
+	});
+
+	it('runs collectors only for their matching selectors on the event path', () => {
+		expect.assertions(2);
+		const pop = new Pop(dispatcher);
+		const onDispatch = jest.fn();
+		pop.rules.add(Rules.createRule('scoped', 'click', 'test/channel', [
+			{selector: 'button', action: 'COLLECT', collectors: [{sources: ['"button value"'], type: 'STRING', key: 'button'}]},
+			{selector: 'span', action: 'COLLECT', collectors: [{sources: ['"span value"'], type: 'STRING', key: 'span'}]},
+			{selector: 'h1', action: 'COLLECT', collectors: [{sources: ['"heading value"'], type: 'STRING', key: 'heading'}]},
+		]));
+		dispatcher.addEventListener('test/channel', onDispatch);
+
+		dispatcher.querySelector('span')?.click();
+
+		expect(onDispatch).toHaveBeenCalledTimes(1);
+		expect(onDispatch.mock.calls[0][0].detail).toEqual({button: 'button value', span: 'span value'});
+	});
+
+	it('continues to ancestor matchers after a COLLECT matcher', () => {
+		expect.assertions(3);
+		const pop = new Pop(dispatcher);
+		const onDispatch = jest.fn();
+		pop.rules.add(Rules.createRule('collect', 'click', 'test/channel', [
+			{selector: 'button', action: 'COLLECT', collectors: [{sources: ['"button value"'], type: 'STRING', key: 'button'}]},
+			{selector: 'div', action: 'COLLECT', collectors: [{sources: ['"ancestor value"'], type: 'STRING', key: 'ancestor'}]},
+		]));
+		dispatcher.addEventListener('test/channel', onDispatch);
+
+		clickButton();
+
+		expect(onDispatch).toHaveBeenCalledTimes(1);
+		expect(onDispatch.mock.calls[0][0].detail).toEqual({button: 'button value', ancestor: 'ancestor value'});
+	});
+
+	it('stops later matchers and ancestors after COLLECT_THEN_TERMINATE', () => {
+		expect.assertions(3);
+		const pop = new Pop(dispatcher);
+		const onDispatch = jest.fn();
+		pop.rules.add(Rules.createRule('collect-then-stop', 'click', 'test/channel', [
+			{selector: 'button', action: 'COLLECT_THEN_TERMINATE', collectors: [{sources: ['"first"'], type: 'STRING', key: 'collected'}]},
+			{selector: 'button', action: 'COLLECT', collectors: [{sources: ['"later matcher"'], type: 'STRING', key: 'later'}]},
+			{selector: 'div', action: 'COLLECT', collectors: [{sources: ['"ancestor"'], type: 'STRING', key: 'ancestor'}]},
+		]));
+		dispatcher.addEventListener('test/channel', onDispatch);
+
+		clickButton();
+
+		expect(onDispatch).toHaveBeenCalledTimes(1);
+		expect(onDispatch.mock.calls[0][0].detail).toEqual({collected: 'first'});
+	});
+
+	it('stops later matchers and ancestors after TERMINATE', () => {
+		expect.assertions(3);
+		const pop = new Pop(dispatcher);
+		const onDispatch = jest.fn();
+		pop.rules.add(Rules.createRule('stop', 'click', 'test/channel', [
+			{selector: 'button', action: 'TERMINATE'},
+			{selector: 'button', action: 'COLLECT', collectors: [{sources: ['"later matcher"'], type: 'STRING', key: 'later'}]},
+			{selector: 'div', action: 'COLLECT', collectors: [{sources: ['"ancestor"'], type: 'STRING', key: 'ancestor'}]},
+		]));
+		dispatcher.addEventListener('test/channel', onDispatch);
+
+		clickButton();
+
+		expect(onDispatch).toHaveBeenCalledTimes(1);
+		expect(onDispatch.mock.calls[0][0].detail).toEqual({});
+	});
+
+	it('falls back to later sources and preserves valid false and zero values', () => {
+		expect.assertions(3);
+		const pop = new Pop(dispatcher);
+		const onDispatch = jest.fn();
+		pop.rules.add(Rules.createRule('sources', 'click', 'test/channel', [
+			{
+				selector: 'button',
+				action: 'COLLECT',
+				collectors: [
+					{sources: ['.//span/@missing', '"fallback"'], type: 'STRING', key: 'fallback'},
+					{sources: ['"false"', '"true"'], type: 'BOOLEAN', key: 'falseValue'},
+					{sources: ['"0"', '"1"'], type: 'NUMBER', key: 'zeroValue'},
+				],
+			},
+		]));
+		dispatcher.addEventListener('test/channel', onDispatch);
+
+		clickButton();
+
+		expect(onDispatch).toHaveBeenCalledTimes(1);
+		expect(onDispatch.mock.calls[0][0].detail).toEqual({fallback: 'fallback', falseValue: false, zeroValue: 0});
 	});
 });
