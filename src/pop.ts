@@ -50,10 +50,8 @@ class Pop {
 		return this._rules;
 	}
 
-	set rules(rules: Rule[]|Rules) {
-		const list = rules instanceof Rules ? rules.rules() : rules;
-		this._rules.clear();
-		this._rules.add(...list);
+	set rules(_: never) {
+		throw new TypeError('Cannot set rules property');
 	}
 
 	flush() {
