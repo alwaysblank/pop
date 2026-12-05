@@ -1,4 +1,4 @@
-import {CollectedData, logger, objectHasProps, unquote} from './util';
+import {CollectedData, CSSSelector, logger, objectHasProps, unquote} from './util';
 import {getXPathExpression} from './xpath';
 
 export type XPathSource = string;
@@ -6,8 +6,8 @@ export type StringSource = string;
 export type Type = keyof typeof typeMap;
 export type Key = string;
 export type Source = StringSource | XPathSource;
-export type ExtractorDefinition = {
-	source: Source[];
+export type CollectorDefinition = {
+	sources: Source[];
 	type: Type;
 	key: Key;
 }
@@ -16,6 +16,22 @@ type SourceTypeMap = {
 	'NUMBER': number;
 	'BOOLEAN': boolean;
 }
+type MatcherBase = {
+	selector: CSSSelector;
+	action: 'COLLECT' | 'TERMINATE' | 'COLLECT_THEN_TERMINATE';
+}
+export type Collect = MatcherBase & {
+	action: 'COLLECT';
+	collectors: CollectorDefinition[];
+}
+export type CollectThenTerminate = MatcherBase & {
+	action: 'COLLECT_THEN_TERMINATE';
+	collectors: CollectorDefinition[];
+}
+export type Terminate = MatcherBase & {
+	action: 'TERMINATE';
+}
+export type MatcherDefinition = Collect | CollectThenTerminate | Terminate;
 
 export const typeMap = {
 	STRING: XPathResult.STRING_TYPE,
@@ -23,11 +39,11 @@ export const typeMap = {
 	BOOLEAN: XPathResult.BOOLEAN_TYPE,
 } as const;
 
-const makeExtractionHandler = (data: CollectedData) => {
+const makeCollectorBuilder = (data: CollectedData) => {
 	return (element: Element) => {
-		const needsType = makeXPathParser(element);
+		const needsType = makeXPathParserBuilder(element);
 		return (type: Type) => {
-			const conformer = makeValueConformer(type);
+			const conformer = makeConformerBuilder(type);
 			const parser = needsType(type);
 			return (key: Key, source: Source) => {
 				let value;
@@ -49,7 +65,7 @@ const makeExtractionHandler = (data: CollectedData) => {
 	}
 }
 
-export const makeValueConformer = (expectedType: ExtractorDefinition['type']) => (value: unknown): undefined|SourceTypeMap[typeof expectedType] => {
+export const makeConformerBuilder = (expectedType: CollectorDefinition['type']) => (value: unknown): undefined|SourceTypeMap[typeof expectedType] => {
 	if ('undefined' === typeof value) return undefined; // We can't coerce undefined to anything.
 	if ('STRING' === expectedType) return String(value);
 	if ('NUMBER' === expectedType) {
@@ -70,7 +86,7 @@ export const makeValueConformer = (expectedType: ExtractorDefinition['type']) =>
 	return undefined
 }
 
-export const makeXPathParser = (el: Element) => (type: ExtractorDefinition['type']) => (path: XPathSource) => {
+export const makeXPathParserBuilder = (el: Element) => (type: CollectorDefinition['type']) => (path: XPathSource) => {
 	const expectedType = typeMap[type];
 	const expression = getXPathExpression(path);
 	if (!(expression instanceof XPathExpression)) return undefined;
@@ -103,8 +119,8 @@ export const isXPathSource = (source: unknown): source is XPathSource => {
 	return 'string' === typeof source && typeof getXPathExpression(source) !== 'undefined';
 }
 
-export const isExtractorRule = (rule: unknown): rule is ExtractorDefinition => {
-	if (!objectHasProps(rule, {
+export const isCollectorDefinition = (definition: unknown): definition is CollectorDefinition => {
+	if (!objectHasProps(definition, {
 		source: 'array',
 		type: 'string',
 		key: 'string',
@@ -112,7 +128,27 @@ export const isExtractorRule = (rule: unknown): rule is ExtractorDefinition => {
 		return false;
 	}
 
-	return rule.source.every(s => isStringSource(s) || isXPathSource(s)) && rule.type in typeMap;
+	return definition.source.every(s => isStringSource(s) || isXPathSource(s)) && definition.type in typeMap;
 }
 
-export default makeExtractionHandler;
+export const isMatcherDefinition = (definition: unknown): definition is MatcherDefinition => {
+	if (!objectHasProps(definition, {
+		selector: 'string',
+		action: 'string',
+	})) {
+		return false;
+	}
+
+	switch (definition.action) {
+		case 'COLLECT':
+		case 'COLLECT_THEN_TERMINATE': {
+			if (!objectHasProps(definition, {collectors: 'array'})) return false;
+			return definition.collectors.every(isCollectorDefinition);
+		}
+		// Nothing to actually test on Terminate, but we need to return true here so default can fail for unknown actions.
+		case 'TERMINATE': return true;
+		default: return false;
+	}
+}
+
+export default makeCollectorBuilder;
