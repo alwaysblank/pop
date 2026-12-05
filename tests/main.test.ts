@@ -4,14 +4,23 @@ const makeRule = (): Rule => Rules.createRule(
 	'preloaded',
 	'click',
 	'test/channel',
-	['button'],
-	[{source: ['"value"'], type: 'STRING', key: 'value'}],
+	[
+		{
+			selector: 'button',
+			action: 'COLLECT',
+			collectors: [{
+				sources: ['"value"'],
+				type: 'STRING',
+				key: 'value'
+			}],
+		}
+	],
 );
 
 const getPop = () => (window as Window & {
 	pop?: {
 		queue: Rule[];
-		rules: {rules(): Rule[]};
+		rules: {all(): Rule[]};
 	};
 }).pop;
 
@@ -29,7 +38,7 @@ describe('main entry point', () => {
 
 		expect(getPop()).toBeDefined();
 		expect(getPop()?.queue).toHaveLength(0);
-		expect(getPop()?.rules.rules()).toEqual([]);
+		expect(getPop()?.rules.all()).toEqual([]);
 	});
 
 	it('initializes window.pop with a preexisting rule queue', () => {
@@ -42,6 +51,6 @@ describe('main entry point', () => {
 		});
 
 		expect(getPop()?.queue).not.toContain(rule);
-		expect(getPop()?.rules.rules()).toContain(rule);
+		expect(getPop()?.rules.all()).toContain(rule);
 	});
 });
