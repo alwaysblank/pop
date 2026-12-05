@@ -10,7 +10,7 @@ describe('Rules', () => {
 		expect.assertions(1);
 		const rules = new Rules();
 
-		expect(rules.rules()).toEqual([]);
+		expect(rules.all()).toEqual([]);
 	});
 
 	it('loads rules passed to the constructor', () => {
@@ -19,7 +19,7 @@ describe('Rules', () => {
 		const second = makeRule('second', 'submit');
 		const rules = new Rules({}, [first, second]);
 
-		expect(rules.rules()).toEqual([first, second]);
+		expect(rules.all()).toEqual([first, second]);
 	});
 
 	it('adds a rule', () => {
@@ -29,7 +29,7 @@ describe('Rules', () => {
 
 		rules.add(rule);
 
-		expect(rules.rules()).toEqual([rule]);
+		expect(rules.all()).toEqual([rule]);
 	});
 
 	it('adds multiple rules', () => {
@@ -40,7 +40,7 @@ describe('Rules', () => {
 
 		rules.add(first, second);
 
-		expect(rules.rules()).toEqual([first, second]);
+		expect(rules.all()).toEqual([first, second]);
 	});
 
 	it('ignores a rule with an ID that already exists', () => {
@@ -51,7 +51,7 @@ describe('Rules', () => {
 
 		rules.add(first, duplicate);
 
-		expect(rules.rules()).toEqual([first]);
+		expect(rules.all()).toEqual([first]);
 		expect(rules.forEvent('submit')).toEqual([]);
 	});
 
@@ -94,7 +94,7 @@ describe('Rules', () => {
 		const second = makeRule('second');
 		const rules = new Rules({}, [first, second]);
 
-		expect(rules.rules()).toEqual([first, second]);
+		expect(rules.all()).toEqual([first, second]);
 	});
 
 	it('returns rules for an event', () => {
@@ -130,7 +130,7 @@ describe('Rules', () => {
 		rules.delete('one');
 
 		expect(rules.get('one')).toBeUndefined();
-		expect(rules.rules()).toEqual([]);
+		expect(rules.all()).toEqual([]);
 	});
 
 	it('deletes a rule by rule object', () => {
@@ -140,7 +140,7 @@ describe('Rules', () => {
 
 		rules.delete(rule);
 
-		expect(rules.rules()).toEqual([]);
+		expect(rules.all()).toEqual([]);
 	});
 
 	it('removes a deleted rule from its event results', () => {
@@ -161,7 +161,7 @@ describe('Rules', () => {
 
 		rules.delete('missing');
 
-		expect(rules.rules()).toEqual([rule]);
+		expect(rules.all()).toEqual([rule]);
 	});
 
 	it('calls onDelete with the deleted rule and this Rules instance', () => {
@@ -182,7 +182,7 @@ describe('Rules', () => {
 
 		rules.clear();
 
-		expect(rules.rules()).toEqual([]);
+		expect(rules.all()).toEqual([]);
 		expect(rules.forEvent('click')).toEqual([]);
 		expect(rules.forEvent('submit')).toEqual([]);
 	});
