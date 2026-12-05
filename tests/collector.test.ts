@@ -1,5 +1,6 @@
 import makeCollectorBuilder, {
 	isCollectorDefinition,
+	isMatcherDefinition,
 	isStringSource,
 	isXPathSource,
 	makeConformerBuilder,
@@ -18,6 +19,7 @@ describe('extractor', () => {
 			['NUMBER' as Type, true, 1],
 			['NUMBER' as Type, false, 0],
 			['BOOLEAN' as Type, 'false', false],
+			['BOOLEAN' as Type, 'true', true],
 			['BOOLEAN' as Type, 0, false],
 		])('conforms %p value %p to %p', (type, value, expected) => {
 			expect.assertions(1);
@@ -88,6 +90,24 @@ describe('extractor', () => {
 		});
 	});
 
+	describe('matcher validation', () => {
+		it.each([
+			[{selector: 'button', action: 'COLLECT', collectors: [{sources: ['"value"'], type: 'STRING', key: 'value'}]}, true],
+			[{selector: 'button', action: 'COLLECT_THEN_TERMINATE', collectors: []}, true],
+			[{selector: 'button', action: 'TERMINATE'}, true],
+			[{}, false],
+			[{selector: 1, action: 'TERMINATE'}, false],
+			[{selector: 'button', action: 1}, false],
+			[{selector: 'button', action: 'COLLECT'}, false],
+			[{selector: 'button', action: 'COLLECT', collectors: 'not an array'}, false],
+			[{selector: 'button', action: 'COLLECT', collectors: [{}]}, false],
+			[{selector: 'button', action: 'UNKNOWN'}, false],
+		])('validates matcher definition %p', (definition, expected) => {
+			expect.assertions(1);
+			expect(isMatcherDefinition(definition)).toBe(expected);
+		});
+	});
+
 	describe('makeXPathParser', () => {
 		beforeEach(jest.resetAllMocks);
 		it('targeting context element', () => {
@@ -126,6 +146,11 @@ describe('extractor', () => {
 			element.innerHTML = '<span>12</span>';
 
 			expect(makeXPathParserBuilder(element)(type)(path)).toBe(expected);
+		});
+
+		it('returns undefined for a non-finite XPath number', () => {
+			expect.assertions(1);
+			expect(makeXPathParserBuilder(document.createElement('div'))('NUMBER')("number('not a number')")).toBeUndefined();
 		});
 
 		it('returns undefined for an invalid XPath', () => {

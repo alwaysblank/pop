@@ -1,4 +1,4 @@
-import {logger, objectHasProps, PropertyRule} from '../src/util';
+import {logger, objectHasProps, PropertyRule, unquote} from '../src/util';
 
 describe('objectHasProps', () => {
 	it.each([
@@ -25,6 +25,35 @@ describe('objectHasProps', () => {
 			notes: 'good sandwich',
 		};
 		expect(objectHasProps(object, props)).toBe(result);
+	});
+
+	it.each([
+		[null, false],
+		['not an object', false],
+	])('rejects non-object value %p', (value, expected) => {
+		expect.assertions(1);
+		expect(objectHasProps(value, {})).toBe(expected);
+	});
+
+	it.each([
+		[{toppings: 'not an array'}, {toppings: 'array'} as PropertyRule],
+		[{preparation: null}, {preparation: 'object'} as PropertyRule],
+		[{preparation: 'not an object'}, {preparation: 'object'} as PropertyRule],
+	])('rejects an invalid property type in %p', (value, props) => {
+		expect.assertions(1);
+		expect(objectHasProps(value, props)).toBe(false);
+	});
+});
+
+describe('unquote', () => {
+	it.each([
+		['"value"', 'value'],
+		['""', ''],
+		['value', 'value'],
+		["'value'", "'value'"],
+	])('removes surrounding double quotes from %p', (value, expected) => {
+		expect.assertions(1);
+		expect(unquote(value)).toBe(expected);
 	});
 });
 

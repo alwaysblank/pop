@@ -142,6 +142,18 @@ describe('Rules', () => {
 		expect(rules.all()).toEqual([]);
 	});
 
+	it('deletes a rule when its event index is missing', () => {
+		expect.assertions(2);
+		const rule = makeRule('one');
+		const rules = new Rules({}, [rule]);
+		(rules as unknown as {_byEvent: Map<string, string[]>})._byEvent.delete(rule.trigger);
+
+		rules.delete(rule.id);
+
+		expect(rules.get(rule.id)).toBeUndefined();
+		expect(rules.forEvent(rule.trigger)).toEqual([]);
+	});
+
 	it('deletes a rule by rule object', () => {
 		expect.assertions(1);
 		const rule = makeRule('one');

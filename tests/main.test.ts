@@ -41,6 +41,18 @@ describe('main entry point', () => {
 		expect(getPop()?.rules.all()).toEqual([]);
 	});
 
+	it('uses an empty queue when a preexisting pop object has no queue', () => {
+		expect.assertions(2);
+		(window as unknown as {pop?: {queue?: Rule[]}}).pop = {};
+
+		jest.isolateModules(() => {
+			require('../src/main');
+		});
+
+		expect(getPop()?.queue).toHaveLength(0);
+		expect(getPop()?.rules.all()).toEqual([]);
+	});
+
 	it('initializes window.pop with a preexisting rule queue', () => {
 		expect.assertions(2);
 		const rule = makeRule();
