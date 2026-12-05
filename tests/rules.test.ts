@@ -1,8 +1,17 @@
 import Rules, {Rule} from '../src/rules';
-import {Type} from '../src/extractor';
+import {MatcherDefinition} from '../src/collector';
 
-const makeRule = (id: string, trigger: string = 'click', channel: string = 'test/channel', matchers = ['button'], extractors = [{source: ['"value"'], type: 'STRING' as Type, key: 'value'}] ): Rule => {
-	return { id, trigger, channel, matchers, extractors };
+const makeRule = (
+	id: string,
+	trigger: string = 'click',
+	channel: string = 'test/channel',
+	matchers: MatcherDefinition[] = [{
+		selector: 'button',
+		action: 'COLLECT',
+		collectors: [{sources: ['"value"'], type: 'STRING', key: 'value'}],
+	}],
+): Rule => {
+	return {id, trigger, channel, matchers};
 };
 
 describe('Rules', () => {
@@ -215,15 +224,28 @@ describe('Rules', () => {
 
 	it('recognizes a valid rule', () => {
 		expect.assertions(1);
-		expect(Rules.isRule(makeRule('one'))).toBe(true);
+		const rule = makeRule('one', 'click', 'test/channel', [
+			{selector: 'button', action: 'COLLECT', collectors: [{sources: ['"value"'], type: 'STRING', key: 'value'}]},
+			{selector: 'button', action: 'COLLECT_THEN_TERMINATE', collectors: [{sources: ['"value"'], type: 'STRING', key: 'value'}]},
+			{selector: 'button', action: 'TERMINATE'},
+		]);
+
+		expect(Rules.isRule(rule)).toBe(true);
+	});
+
+	it('creates a rule with matcher definitions', () => {
+		expect.assertions(1);
+		const rule = makeRule('one');
+
+		expect(Rules.createRule(rule.id, rule.trigger, rule.channel, rule.matchers)).toEqual(rule);
 	});
 
 	it.each([
 		{},
 		{id: 'one'},
-		{id: 'one', event: 1, matchers: [], extractors: []},
-		{...makeRule('one'), matchers: ['[']},
-		{...makeRule('one'), extractors: [{source: [], type: 'UNKNOWN', key: 'value'}]},
+		{id: 'one', event: 1, matchers: []},
+		{...makeRule('one'), matchers: [{selector: 'button', action: 'UNKNOWN'} as unknown as MatcherDefinition]},
+		{...makeRule('one'), matchers: [{selector: 'button', action: 'COLLECT', collectors: [{sources: [], type: 'UNKNOWN', key: 'value'}]} as unknown as MatcherDefinition]},
 	])('rejects an invalid rule: %p', (rule) => {
 		expect.assertions(1);
 		expect(Rules.isRule(rule)).toBe(false);
@@ -232,11 +254,11 @@ describe('Rules', () => {
 	it.each([
 		{} as Rule,
 		{id: 'one'} as Rule,
-		{id: 'one', event: 1, matchers: [], extractors: []} as unknown as Rule,
-		{...makeRule('one'), matchers: ['[']} as Rule,
-		{...makeRule('one'), extractors: [{source: [], type: 'UNKNOWN', key: 'value'}]} as unknown as Rule,
-	])('will not create invalid rules: %p', ({id, trigger, channel, matchers, extractors}) => {
+		{id: 'one', event: 1, matchers: []} as unknown as Rule,
+		{...makeRule('one'), matchers: [{selector: 'button', action: 'UNKNOWN'} as unknown as MatcherDefinition]},
+		{...makeRule('one'), matchers: [{selector: 'button', action: 'COLLECT', collectors: [{sources: [], type: 'UNKNOWN', key: 'value'}]} as unknown as MatcherDefinition]},
+	])('will not create invalid rules: %p', ({id, trigger, channel, matchers}) => {
 		expect.assertions(1);
-		expect(() => Rules.createRule(id, trigger, channel, matchers, extractors)).toThrow('Invalid rule');
+		expect(() => Rules.createRule(id, trigger, channel, matchers)).toThrow('Invalid rule');
 	})
 });

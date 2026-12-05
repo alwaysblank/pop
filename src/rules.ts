@@ -1,5 +1,5 @@
-import {CSSSelector, objectHasProps} from './util';
-import {CollectorDefinition, isMatcherDefinition, MatcherDefinition} from './collector';
+import {objectHasProps} from './util';
+import {isMatcherDefinition, MatcherDefinition} from './collector';
 
 export type Trigger = string; // Event to watch for capture.
 export type Channel = string; // Event to dispatch on.
@@ -86,10 +86,9 @@ class Rules {
 		id: UniqueID,
 		trigger: Trigger,
 		channel: Channel,
-		matchers: CSSSelector[],
-		extractors: CollectorDefinition[],
+		matchers: MatcherDefinition[],
 	): Rule {
-		const rule = {id, trigger, channel, matchers, extractors};
+		const rule = {id, trigger, channel, matchers};
 		if (!this.isRule(rule)) {
 			throw new TypeError('Invalid rule');
 		}
