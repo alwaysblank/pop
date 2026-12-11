@@ -1,6 +1,5 @@
 import {CSSSelector, objectHasProps} from './util';
-import {ExtractorDefinition, isExtractorRule} from './extractor';
-import {isCssSelector} from './selector';
+import {CollectorDefinition, isMatcherDefinition, MatcherDefinition} from './collector';
 
 export type Trigger = string; // Event to watch for capture.
 export type Channel = string; // Event to dispatch on.
@@ -9,8 +8,7 @@ export type Rule = {
 	id: UniqueID;
 	trigger: Trigger;
 	channel: Channel;
-	matchers: CSSSelector[];
-	extractors: ExtractorDefinition[];
+	matchers: MatcherDefinition[];
 }
 export type RulesConfig = {
 	onSet: (rule: Rule, rules: Rules) => void;
@@ -77,12 +75,11 @@ class Rules {
 			trigger: 'string',
 			channel: 'string',
 			matchers: 'array',
-			extractors: 'array',
 		})) {
 			return false;
 		}
 
-		return rule.matchers.every(isCssSelector) && rule.extractors.every(isExtractorRule);
+		return rule.matchers.every(isMatcherDefinition);
 	}
 
 	static createRule(
@@ -90,7 +87,7 @@ class Rules {
 		trigger: Trigger,
 		channel: Channel,
 		matchers: CSSSelector[],
-		extractors: ExtractorDefinition[],
+		extractors: CollectorDefinition[],
 	): Rule {
 		const rule = {id, trigger, channel, matchers, extractors};
 		if (!this.isRule(rule)) {
