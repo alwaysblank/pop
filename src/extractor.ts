@@ -83,8 +83,8 @@ export const makeXPathParser = (el: Element) => (type: ExtractorDefinition['type
 		if (result.resultType !== expectedType) return undefined;
 
 		switch (type) {
-			case 'STRING': return result.stringValue;
-			case 'NUMBER': return result.numberValue;
+			case 'STRING': return result.stringValue.length ? result.stringValue : undefined;
+			case 'NUMBER': return Number.isFinite( result.numberValue ) ? result.numberValue : undefined;
 			case 'BOOLEAN': return result.booleanValue;
 			default: return undefined;
 		}
