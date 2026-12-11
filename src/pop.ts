@@ -49,22 +49,26 @@ class Pop {
 		const rules = this.rules.forEvent(event.type);
 		if (!rules || !rules.length) return;
 		for (let i = 0; i < rules.length; i++) {
-			const rule = rules[i];
-			const matcher = makeMatcher(rule);
-			const elements= event.composedPath().filter(matcher);
-			const data: CollectedData = {};
-			const needsElement = makeExtractionHandler(data);
-			for (let i = 0; i < elements.length; i++) {
-				const needsExtractor = needsElement(elements[i]);
-				for (let j = 0; j < rule.extractors.length; j++) {
-					const parseSource = needsExtractor(rule.extractors[j].type);
-					for (let k = 0; k < rule.extractors[j].source.length; k++) {
-						parseSource(rule.extractors[j].key, rule.extractors[j].source[k]);
-					}
+			// Rules don't depend on each other, so run them all asynchronously to prevent blocking.
+			this.evaluateRule(rules[i], event);
+		}
+	}
+
+	private async evaluateRule(rule: Rule, event: Event) {
+		const matcher = makeMatcher(rule);
+		const elements= event.composedPath().filter(matcher);
+		const data: CollectedData = {};
+		const needsElement = makeExtractionHandler(data);
+		for (let i = 0; i < elements.length; i++) {
+			const needsExtractor = needsElement(elements[i]);
+			for (let j = 0; j < rule.extractors.length; j++) {
+				const parseSource = needsExtractor(rule.extractors[j].type);
+				for (let k = 0; k < rule.extractors[j].source.length; k++) {
+					parseSource(rule.extractors[j].key, rule.extractors[j].source[k]);
 				}
 			}
-			this.dispatcher.dispatchEvent(new CustomEvent(this.dispatchEvent, {detail: data}));
 		}
+		this.dispatcher.dispatchEvent(new CustomEvent(this.dispatchEvent, {detail: data}));
 	}
 }
 
