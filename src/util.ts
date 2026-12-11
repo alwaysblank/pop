@@ -63,16 +63,16 @@ export const logger = (level: 'info'|'debug'|'warn'|'error', message: string, ..
 	let logger;
 	switch (level) {
 		case 'info':
-			logger = window?.pop_logger?.info || console.log;
+			logger = window.pop_logger?.info || console.log;
 			break;
 		case 'debug':
-			logger = window?.pop_logger?.debug || console.debug;
+			logger = window.pop_logger?.debug || console.debug;
 			break;
 		case 'warn':
-			logger = window?.pop_logger?.warn || console.warn;
+			logger = window.pop_logger?.warn || console.warn;
 			break;
 		case 'error':
-			logger = window?.pop_logger?.error || console.error;
+			logger = window.pop_logger?.error || console.error;
 			break;
 	}
 	logger && logger(message, ...args);

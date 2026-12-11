@@ -7,6 +7,4 @@ declare global {
 	}
 }
 
-const POP_EVENT_NAME = 'pop/dispatch';
-
-window.pop = new Pop(window, window?.pop?.queue || []);
+window.pop = new Pop(window, window.pop?.queue || []);
