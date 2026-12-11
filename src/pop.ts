@@ -1,4 +1,4 @@
-import Rules, {EventName, Rule} from './rules';
+import Rules, {Rule} from './rules';
 import makeQueue from './queue';
 import makeMatcher from './matcher';
 import makeExtractionHandler from './extractor';
@@ -43,7 +43,6 @@ class Pop {
 	}
 
 	set queue(queue: typeof this._queue) {
-		this.flush();
 		this._queue = makeQueue(queue, (rule: Rule) => this._rules.add(rule));
 	}
 
@@ -63,7 +62,7 @@ class Pop {
 	}
 
 	handleEvent(event: Event) {
-		const rules = this.rules.forEvent(event.type);
+		const rules = this._rules.forEvent(event.type);
 		if (!rules || !rules.length) return;
 		for (let i = 0; i < rules.length; i++) {
 			// Rules don't depend on each other, so run them all asynchronously to prevent blocking.
@@ -72,16 +71,18 @@ class Pop {
 	}
 
 	private async evaluateRule(rule: Rule, event: Event) {
-		const matcher = makeMatcher(rule);
-		const elements= event.composedPath().filter(matcher);
+		const elements= event.composedPath().filter(makeMatcher(rule));
 		const data: CollectedData = {};
+		const {extractors, channel} = rule;
 		const needsElement = makeExtractionHandler(data);
 		for (let i = 0; i < elements.length; i++) {
 			const needsExtractor = needsElement(elements[i]);
-			for (let j = 0; j < rule.extractors.length; j++) {
-				const parseSource = needsExtractor(rule.extractors[j].type);
-				for (let k = 0; k < rule.extractors[j].source.length; k++) {
-					parseSource(rule.extractors[j].key, rule.extractors[j].source[k]);
+			for (let j = 0; j < extractors.length; j++) {
+				const {type, key, source: sources} = extractors[j];
+				const parseSource = needsExtractor(type);
+				for (let k = 0; k < sources.length; k++) {
+					const source = sources[k];
+					parseSource(key, source);
 				}
 			}
 		}
