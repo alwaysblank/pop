@@ -26,11 +26,10 @@ export const typeMap = {
 const makeExtractionHandler = (data: CollectedData) => {
 	return (element: Element) => {
 		const needsType = makeXPathParser(element);
-		return (definition: ExtractorDefinition) => {
-			const {key, type} = definition;
+		return (type: Type) => {
 			const conformer = makeValueConformer(type);
 			const parser = needsType(type);
-			return (source: Source) => {
+			return (key: Key, source: Source) => {
 				let value;
 				if (isStringSource(source)) {
 					value = conformer(unquote(source));
