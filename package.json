@@ -5,7 +5,8 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "node ./build/build.js",
-    "analyze": "node ./build/analyze.js"
+    "analyze": "node ./build/analyze.js",
+    "test": "jest"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
