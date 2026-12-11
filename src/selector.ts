@@ -1,18 +1,13 @@
 import {CSSSelector} from './util';
 
 const selectorFragment = document.createDocumentFragment();
-const validSelectorCache = new Set();
-const invalidSelectorCache = new Set();
 export const isCssSelector = (selector: unknown): selector is CSSSelector => {
-	if (typeof selector !== 'string' || '' === selector.trim()) return false;
-	if (invalidSelectorCache.has(selector)) return false;
-	if (validSelectorCache.has(selector)) return true;
+	if (typeof selector !== 'string' || selector.trim().length === 0) return false;
+
 	try {
 		selectorFragment.querySelector(selector);
-		validSelectorCache.add(selector);
+		return true;
 	} catch {
-		invalidSelectorCache.add(selector);
+		return false;
 	}
-
-	return isCssSelector(selector);
 };

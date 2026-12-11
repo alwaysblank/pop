@@ -17,10 +17,6 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 		rule => hub.removeEventListener(rule.trigger, eventHandler),
 	)
 
-	const send = (data: CollectedData, channel: string) => {
-		hub.dispatchEvent(new PopEvent(channel, data));
-	}
-
 	const evaluateRule = async (rule: Rule, event: Event) => {
 		const elements= event.composedPath().filter(e => e instanceof Element);
 		const data: CollectedData = {};
@@ -32,7 +28,9 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 			const needsType = needsElement(element)
 			for (let j = 0; j < matchers.length; j++) {
 				const matcher = matchers[j];
-				if (!element.matches(matcher.selector)) continue;
+				if (!element.matches(matcher.selector)) {
+					continue;
+				}
 				if (matcher.action === COLLECT || matcher.action === COLLECT_THEN_TERMINATE) {
 					const {collectors} = matcher;
 					for (let k = 0; k < collectors.length; k++) {
@@ -43,17 +41,16 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 						}
 					}
 				}
-				if(matcher.action === COLLECT_THEN_TERMINATE || matcher.action === TERMINATE) break forElements;
+				if (matcher.action === COLLECT_THEN_TERMINATE || matcher.action === TERMINATE) {
+					break forElements;
+				}
 			}
 		}
-		send(data, channel);
+		hub.dispatchEvent(new PopEvent(channel, data));
 	}
 
 	const eventHandler = (event: Event) => {
 		const eventRules = rules.getForEvent(event.type);
-		if (!eventRules || !eventRules.length) {
-			return;
-		}
 		for (let i = 0; i < eventRules.length; i++) {
 			evaluateRule(eventRules[i], event);
 		}
