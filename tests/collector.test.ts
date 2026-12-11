@@ -3,55 +3,57 @@ import makeCollectorBuilder, {
 	isMatcherDefinition,
 	isStringSource,
 	isXPathSource,
+	makeMatcher,
 	makeXPathParserBuilder,
 	type CollectorDefinition,
 	type Type, ResultType, MatcherAction,
 } from '../src/collector';
 const {STRING, NUMBER} = ResultType;
 const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
+
 describe('extractor', () => {
-		describe('source validation', () => {
-		it.each(['"text"', '""'])('recognizes a quoted string source: %s', (source) => {
-			expect.assertions(1);
-			expect(isStringSource(source)).toBe(true);
-		});
-
-		it.each(['text', "'text'", '"unfinished'])('rejects a non-literal string source: %s', (source) => {
-			expect.assertions(1);
-			expect(isStringSource(source)).toBe(false);
-		});
-
-		it('recognizes a valid XPath source', () => {
-			expect.assertions(1);
-			expect(isXPathSource('.//span')).toBe(true);
-		});
-
-		it('rejects an invalid XPath source', () => {
-			expect.assertions(1);
-			expect(isXPathSource('//*[')).toBe(false);
-		});
-
-		it('recognizes a valid extractor definition', () => {
-			expect.assertions(1);
-			const definition: CollectorDefinition = {
-				sources: ['"constant"', './/span'],
-				type: STRING,
-				key: 'value',
-			};
-
-			expect(isCollectorDefinition(definition)).toBe(true);
-		});
-
-		it.each([
-			{},
-			{source: '"constant"', type: STRING, key: 'value'},
-			{source: ['not a source'], type: STRING, key: 'value'},
-			{source: ['"constant"'], type: 999, key: 'value'},
-		])('rejects an invalid extractor definition: %p', (definition) => {
-			expect.assertions(1);
-			expect(isCollectorDefinition(definition)).toBe(false);
-		});
+	describe('source validation', () => {
+	it.each(['"text"', '""'])('recognizes a quoted string source: %s', (source) => {
+		expect.assertions(1);
+		expect(isStringSource(source)).toBe(true);
 	});
+
+	it.each(['text', "'text'", '"unfinished'])('rejects a non-literal string source: %s', (source) => {
+		expect.assertions(1);
+		expect(isStringSource(source)).toBe(false);
+	});
+
+	it('recognizes a valid XPath source', () => {
+		expect.assertions(1);
+		expect(isXPathSource('.//span')).toBe(true);
+	});
+
+	it('rejects an invalid XPath source', () => {
+		expect.assertions(1);
+		expect(isXPathSource('//*[')).toBe(false);
+	});
+
+	it('recognizes a valid extractor definition', () => {
+		expect.assertions(1);
+		const definition: CollectorDefinition = {
+			sources: ['"constant"', './/span'],
+			type: STRING,
+			key: 'value',
+		};
+
+		expect(isCollectorDefinition(definition)).toBe(true);
+	});
+
+	it.each([
+		{},
+		{source: '"constant"', type: STRING, key: 'value'},
+		{source: ['not a source'], type: STRING, key: 'value'},
+		{source: ['"constant"'], type: 999, key: 'value'},
+	])('rejects an invalid extractor definition: %p', (definition) => {
+		expect.assertions(1);
+		expect(isCollectorDefinition(definition)).toBe(false);
+	});
+});
 
 	describe('matcher validation', () => {
 		it.each([
@@ -68,6 +70,16 @@ describe('extractor', () => {
 		])('validates matcher definition %p', (definition, expected) => {
 			expect.assertions(1);
 			expect(isMatcherDefinition(definition)).toBe(expected);
+		});
+	});
+
+	describe('makeMatcher', () => {
+		it('creates each matcher variant and rejects invalid collectors', () => {
+			const collectors: CollectorDefinition[] = [{sources: ['"value"'], type: STRING, key: 'value'}];
+			expect(makeMatcher(COLLECT, 'button', collectors)).toEqual({action: COLLECT, selector: 'button', collectors});
+			expect(makeMatcher(COLLECT_THEN_TERMINATE, 'button', collectors)).toEqual({action: COLLECT_THEN_TERMINATE, selector: 'button', collectors});
+			expect(makeMatcher(TERMINATE, 'button')).toEqual({action: TERMINATE, selector: 'button'});
+			expect(() => makeMatcher(COLLECT, 'button', [{sources: ['//*['], type: STRING, key: 'value'}])).toThrow('Invalid matcher definition');
 		});
 	});
 

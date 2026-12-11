@@ -22,20 +22,19 @@ export type SourceTypeMap = {
 	2: string;
 	3: boolean;
 }
-type MatcherBase = {
-	selector: CSSSelector;
-	action: number;
-}
-export type Collect = MatcherBase & {
+export type Collect = {
 	action: typeof MatcherAction['COLLECT'];
+	selector: CSSSelector;
 	collectors: CollectorDefinition[];
 }
-export type CollectThenTerminate = MatcherBase & {
+export type CollectThenTerminate = {
 	action: typeof MatcherAction['COLLECT_THEN_TERMINATE'];
+	selector: CSSSelector;
 	collectors: CollectorDefinition[];
 }
-export type Terminate = MatcherBase & {
+export type Terminate = {
 	action: typeof MatcherAction['TERMINATE'];
+	selector: CSSSelector;
 }
 export type MatcherDefinition = Collect | CollectThenTerminate | Terminate;
 type XPathType = XPathResult['BOOLEAN_TYPE'] | XPathResult['NUMBER_TYPE'] | XPathResult['STRING_TYPE'];
@@ -128,6 +127,23 @@ export const isMatcherDefinition = (definition: unknown): definition is MatcherD
 			&& definition.collectors.every(isCollectorDefinition);
 	}
 	return false;
+}
+
+export function makeMatcher<A extends Collect['action'] | CollectThenTerminate['action']>(
+	action: A, selector: CSSSelector, collectors: CollectorDefinition[],
+): Extract<MatcherDefinition, {action: A}>;
+export function makeMatcher(action: Terminate['action'], selector: CSSSelector): Terminate;
+export function makeMatcher(action: MatcherDefinition['action'], selector: CSSSelector, collectors?: CollectorDefinition[]) {
+	let matcher;
+	if (action === MatcherAction.TERMINATE) {
+		matcher = {action, selector};
+	} else {
+		matcher = {action, selector, collectors};
+	}
+	if (!isMatcherDefinition(matcher)) {
+		throw new Error('Invalid matcher definition');
+	}
+	return matcher;
 }
 
 export default makeCollectorBuilder;
