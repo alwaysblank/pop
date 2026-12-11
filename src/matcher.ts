@@ -1,5 +1,5 @@
-import {isCSSSelector} from './util';
 import {Rule} from './rules';
+import {isCSSSelector} from './selector';
 
 export type MatchedElement = Element;
 

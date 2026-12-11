@@ -1,4 +1,5 @@
-import {CollectedData, getXPathExpression, logger, objectHasProps} from './util';
+import {CollectedData, logger, objectHasProps} from './util';
+import {getXPathExpression} from './xpath';
 
 export type XPathSource = string;
 export type StringSource = string;
