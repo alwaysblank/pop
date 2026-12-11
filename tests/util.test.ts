@@ -1,4 +1,4 @@
-import {objectHasProps, PropertyRule} from '../src/util';
+import {logger, objectHasProps, PropertyRule} from '../src/util';
 
 describe('objectHasProps', () => {
 	it.each([
@@ -24,5 +24,73 @@ describe('objectHasProps', () => {
 			notes: 'good sandwich',
 		};
 		expect(objectHasProps(object, props)).toBe(result);
+	});
+});
+
+describe('logger', () => {
+	afterEach(jest.clearAllMocks);
+
+	describe('console', () => {
+		it.each([
+			['info' as Parameters<typeof logger>[0], 'logging to info', [1,2,3]],
+			['debug' as Parameters<typeof logger>[0], 'logging to debug', [1,2,3]],
+			['warn' as Parameters<typeof logger>[0], 'logging to warn', [1,2,3]],
+			['error' as Parameters<typeof logger>[0], 'logging to error', [1,2,3]],
+		])('logging to console %s', (level, message, ...args) => {
+			logger(level, message, ...args);
+			const mock = console['info' === level ? 'log' : level];
+			expect(mock).toHaveBeenCalledWith(message, ...args);
+			expect(window.pop_logger).toBeUndefined();
+		});
+
+		it('should not log when level is invalid', () => {
+			logger('invalid' as Parameters<typeof logger>[0], 'logging to invalid');
+			expect(console.log).not.toHaveBeenCalled();
+			expect(console.debug).not.toHaveBeenCalled();
+			expect(console.warn).not.toHaveBeenCalled();
+			expect(console.error).not.toHaveBeenCalled();
+			expect(window.pop_logger).toBeUndefined();
+		});
+	});
+
+	describe('custom', () => {
+		beforeEach(() => {
+			window.pop_logger = {
+				info: jest.fn(),
+				debug: jest.fn(),
+				warn: jest.fn(),
+				error: jest.fn(),
+			};
+		});
+
+		it.each([
+			['info' as Parameters<typeof logger>[0], 'logging to custom info'],
+			['debug' as Parameters<typeof logger>[0], 'logging to custom debug'],
+			['warn' as Parameters<typeof logger>[0], 'logging to custom warn'],
+			['error' as Parameters<typeof logger>[0], 'logging to custom error'],
+		])('logging to custom %s', (level, message, ...args) => {
+			logger(level, message, ...args);
+			if(!window.pop_logger || !(level in window.pop_logger)) {
+				fail('pop_logger not initialized or level not found');
+			}
+			expect(window.pop_logger[level]).toHaveBeenCalledWith(message, ...args);
+			const mock = console['info' === level ? 'log' : level];
+			expect(mock).not.toHaveBeenCalled();
+		});
+
+		it('should not log when level is invalid', () => {
+			logger('invalid' as Parameters<typeof logger>[0], 'logging to invalid');
+			if(!window.pop_logger) {
+				fail('pop_logger not initialized');
+			}
+			expect(window.pop_logger.info).not.toHaveBeenCalled();
+			expect(window.pop_logger.debug).not.toHaveBeenCalled();
+			expect(window.pop_logger.warn).not.toHaveBeenCalled();
+			expect(window.pop_logger.error).not.toHaveBeenCalled();
+			expect(console.log).not.toHaveBeenCalled();
+			expect(console.debug).not.toHaveBeenCalled();
+			expect(console.warn).not.toHaveBeenCalled();
+			expect(console.error).not.toHaveBeenCalled();
+		});
 	});
 });
