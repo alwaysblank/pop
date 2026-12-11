@@ -1,4 +1,10 @@
-import {CollectedData, CSSSelector, logger, objectHasProps, unquote, ValueOf} from './util';
+import {
+	CollectedData,
+	CSSSelector,
+	logger,
+	objectHasProps,
+	unquote
+} from './util';
 import {getXPathExpression} from './xpath';
 
 export type XPathSource = string;
@@ -11,7 +17,7 @@ export type CollectorDefinition = {
 	type: Type;
 	key: Key;
 }
-type SourceTypeMap = {
+export type SourceTypeMap = {
 	1: number;
 	2: string;
 	3: boolean;
@@ -49,92 +55,45 @@ const makeCollectorBuilder = (data: CollectedData) => {
 	return (element: Element) => {
 		const needsType = makeXPathParserBuilder(element);
 		return (type: Type) => {
-			const conformer = makeConformerBuilder(type);
 			const parser = needsType(type);
-			return (key: Key, source: Source) => {
+			return <T extends boolean|string|number>(key: Key, source: Source, converter: (value: unknown) => T) => {
 				let value;
 				if (isStringSource(source)) {
-					value = conformer(unquote(source));
+					value = unquote(source);
 				} else if (isXPathSource(source)) {
-					value = conformer(parser(source));
-				} else {
-					// No ideal what this is, but we can't do anything with it.
-					return false;
+					value = parser(source);
 				}
-				if ('undefined' !== typeof value) {
+				try {
+					value = converter(value);
 					data[key] = value;
 					return true;
+				} catch (_) {
+					return false;
 				}
-				return false;
 			}
 		}
 	}
 }
-export const conformString = (input: unknown): string => {
-	if ('string' === typeof input) return input;
-	if ('number' === typeof input || 'boolean' === typeof input) return String(input);
-	throw new TypeError('Invalid string');
-}
-export const conformNumber = (input: unknown): number => {
-	if ('number' === typeof input) return input;
-	if ('boolean' === typeof input) return input ? 1 : 0;
-	if ('string' === typeof input) {
-		const toNum = Number(input);
-		if (!Number.isNaN(toNum)) return toNum;
-	}
-	throw new TypeError('Invalid number');
-};
-const conformBoolean = (input: unknown): boolean => {
-	if ('boolean' === typeof input) return input;
-	if ('string' === typeof input) {
-		if ('false' === input) return false;
-		if ('true' === input) return true;
-	}
-	return !!input;
-}
-const conformers: { [K in keyof SourceTypeMap]: (value: unknown) => SourceTypeMap[K] } = {
-	1: conformNumber,
-	2: conformString,
-	3: conformBoolean,
-};
 
-
-export const makeConformerBuilder = <T extends keyof SourceTypeMap>(expectedType: T) => {
-	const conformer = conformers[expectedType];
-	return (value: SourceTypeMap[T]|undefined) => {
-		let result;
-		try {
-			result = conformer(value);
-		} catch (_) {
-			result = undefined;
-		}
-		return result;
-	}
-}
-
-const typeResultKey = {
-	[conformTo.BOOLEAN]: 'booleanValue',
-	[conformTo.NUMBER]: 'numberValue',
-	[conformTo.STRING]: 'stringValue',
-} as const;
-export const makeXPathParserBuilder = (el: Element) => (type: Type) => (path: XPathSource) => {
+type XPathType = XPathResult['BOOLEAN_TYPE'] | XPathResult['NUMBER_TYPE'] | XPathResult['STRING_TYPE'];
+export const makeXPathParserBuilder = (el: Element) => (type: XPathType) => (path: XPathSource) => {
 	const expression = getXPathExpression(path);
 	if (!(expression instanceof XPathExpression)) return undefined;
-	/*
-	 * In the current implementation we use the same integers to represent our
-	 * "conform type" (the type we want our result to have) and the "XPath type"
-	 * (the type we expect the XPath expression to return). This allows for a
-	 * simple conversion, but these values may not always correspond so we
-	 * include this mapping to make it clear what we're doing.
-	 */
-	const xPathType = [undefined,1,2,3][type];
 	try {
 		const result = expression.evaluate(
 			el,
-			xPathType,
+			type,
 		);
-		if (result.resultType !== xPathType) return undefined;
-		return result[typeResultKey[type]];
+		if (1 === result.resultType) {
+			return Number.isFinite( result.numberValue ) ? result.numberValue : undefined;
+		}
+		if ( 2 === result.resultType) {
+			return result.stringValue.length ? result.stringValue : undefined;
+		}
+		if ( 3 === result.resultType) {
+			return result.booleanValue;
+		}
+		return undefined; // We don't currently support any other types.
 	} catch (e) {
 		logger('error', 'Failed to evaluate XPath expression', e);
 		return undefined;
@@ -153,13 +112,13 @@ export const isXPathSource = (source: unknown): source is XPathSource => {
 export const isCollectorDefinition = (definition: unknown): definition is CollectorDefinition => {
 	if (!objectHasProps(definition, {
 		sources: 'array',
-		type: 'string',
+		type: 'number',
 		key: 'string',
 	})) {
 		return false;
 	}
 
-	return definition.sources.every(s => isStringSource(s) || isXPathSource(s)) && definition.type in conformTo;
+	return definition.sources.every(s => isStringSource(s) || isXPathSource(s)) && [1,2,3].includes(definition.type);
 }
 
 export const isMatcherDefinition = (definition: unknown): definition is MatcherDefinition => {

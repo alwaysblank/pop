@@ -87,6 +87,25 @@ export const unquote = (string: string) => {
 	return string.replace(/^"(.*)"$/, '$1');
 }
 
-export const isType = <T extends keyof TypeMap>(t: T) => (v: unknown): v is T => {
-	if
+export const toString = (input: unknown): string => {
+	if ('string' === typeof input) return input;
+	if ('number' === typeof input || 'boolean' === typeof input) return String(input);
+	throw new TypeError('Invalid string');
+}
+export const toNumber = (input: unknown): number => {
+	if ('number' === typeof input) return input;
+	if ('boolean' === typeof input) return input ? 1 : 0;
+	if ('string' === typeof input) {
+		const toNum = Number(input);
+		if (!Number.isNaN(toNum)) return toNum;
+	}
+	throw new TypeError('Invalid number');
+};
+export const toBoolean = (input: unknown): boolean => {
+	if ('boolean' === typeof input) return input;
+	if ('string' === typeof input) {
+		if ('false' === input) return false;
+		if ('true' === input) return true;
+	}
+	return !!input;
 }

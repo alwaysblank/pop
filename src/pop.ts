@@ -1,12 +1,14 @@
 import createRuleset, {isRuleset, Rule} from './ruleset';
-import makeCollectorBuilder from './collector';
-import {CollectedData, objectHasProps} from './util';
+import makeCollectorBuilder, {actionType, SourceTypeMap} from './collector';
+import {CollectedData, objectHasProps, toBoolean, toNumber, toString} from './util';
 import PopEvent from './event';
 
 type Hub = Window|Document|DocumentFragment|HTMLElement; // Only allow Nodes which can receive events that bubble up the DOM.
 export type Pop = {
 	rules: ReturnType<typeof createRuleset>,
 }
+
+const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = actionType;
 
 const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 	const controller = new AbortController();
@@ -24,23 +26,24 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 		const data: CollectedData = {};
 		const {matchers, channel} = rule;
 		const needsElement = makeCollectorBuilder(data);
+		const converters = [toNumber, toString, toBoolean]
 		forElements: for (let i = 0; i < elements.length; i++) {
 			const element = elements[i];
 			const needsType = needsElement(element)
 			for (let j = 0; j < matchers.length; j++) {
 				const matcher = matchers[j];
 				if (!element.matches(matcher.selector)) continue;
-				if (matcher.action === 'COLLECT' || matcher.action === 'COLLECT_THEN_TERMINATE') {
+				if (matcher.action === COLLECT || matcher.action === COLLECT_THEN_TERMINATE) {
 					const {collectors} = matcher;
 					for (let k = 0; k < collectors.length; k++) {
 						const {key, type, sources} = collectors[k];
 						const parser = needsType(type);
 						for (let l = 0; l < sources.length; l++) {
-							if (parser(key, sources[l])) break;
+							if (parser<SourceTypeMap[typeof type]>(key, sources[l], converters[type - 1])) break;
 						}
 					}
 				}
-				if(matcher.action === 'COLLECT_THEN_TERMINATE' || matcher.action === 'TERMINATE') break forElements;
+				if(matcher.action === COLLECT_THEN_TERMINATE || matcher.action === TERMINATE) break forElements;
 			}
 		}
 		send(data, channel);
@@ -58,7 +61,15 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 
 	rules.push(...initialRules);
 
-	return {rules};
+	const pop = {rules};
+
+	// This would break the whole thing, so try to prevent it.
+	Object.defineProperty(pop, 'rules', {
+		writable: false,
+		configurable: false,
+	})
+
+	return pop;
 }
 
 export const isPop = (pop: unknown): pop is Pop => {
