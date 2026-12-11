@@ -1,12 +1,12 @@
-import makeExtractionHandler, {
-	isExtractorRule,
+import makeCollectorBuilder, {
+	isCollectorDefinition,
 	isStringSource,
 	isXPathSource,
-	makeValueConformer,
-	makeXPathParser,
-	type ExtractorDefinition,
+	makeConformerBuilder,
+	makeXPathParserBuilder,
+	type CollectorDefinition,
 	type Type,
-} from '../src/extractor';
+} from '../src/collector';
 
 describe('extractor', () => {
 	describe('makeValueConformer', () => {
@@ -21,27 +21,27 @@ describe('extractor', () => {
 			['BOOLEAN' as Type, 0, false],
 		])('conforms %p value %p to %p', (type, value, expected) => {
 			expect.assertions(1);
-			expect(makeValueConformer(type)(value)).toBe(expected);
+			expect(makeConformerBuilder(type)(value)).toBe(expected);
 		});
 
 		it('does not convert undefined', () => {
 			expect.assertions(1);
-			expect(makeValueConformer('STRING')(undefined)).toBeUndefined();
+			expect(makeConformerBuilder('STRING')(undefined)).toBeUndefined();
 		});
 
 		it('does not convert a non-numeric string to a number', () => {
 			expect.assertions(1);
-			expect(makeValueConformer('NUMBER')('not a number')).toBeUndefined();
+			expect(makeConformerBuilder('NUMBER')('not a number')).toBeUndefined();
 		});
 
 		it('does not convert objects to numbers', () => {
 			expect.assertions(1);
-			expect(makeValueConformer('NUMBER')({})).toBeUndefined();
+			expect(makeConformerBuilder('NUMBER')({})).toBeUndefined();
 		});
 
 		it('returns undefined for an unsupported value type', () => {
 			expect.assertions(1);
-			expect(makeValueConformer('UNKNOWN' as Type)(42)).toBeUndefined();
+			expect(makeConformerBuilder('UNKNOWN' as Type)(42)).toBeUndefined();
 		});
 	});
 
@@ -68,13 +68,13 @@ describe('extractor', () => {
 
 		it('recognizes a valid extractor definition', () => {
 			expect.assertions(1);
-			const definition: ExtractorDefinition = {
-				source: ['"constant"', './/span'],
+			const definition: CollectorDefinition = {
+				sources: ['"constant"', './/span'],
 				type: 'STRING',
 				key: 'value',
 			};
 
-			expect(isExtractorRule(definition)).toBe(true);
+			expect(isCollectorDefinition(definition)).toBe(true);
 		});
 
 		it.each([
@@ -84,7 +84,7 @@ describe('extractor', () => {
 			{source: ['"constant"'], type: 'UNKNOWN', key: 'value'},
 		])('rejects an invalid extractor definition: %p', (definition) => {
 			expect.assertions(1);
-			expect(isExtractorRule(definition)).toBe(false);
+			expect(isCollectorDefinition(definition)).toBe(false);
 		});
 	});
 
@@ -97,23 +97,23 @@ describe('extractor', () => {
 			element.innerHTML = '<span data-value="13" data-child="true">13</span><div data-value="14"></div>';
 
 			// Match root div if it meets the condition.
-			expect(makeXPathParser(element)('STRING')('self::div[@data-value="12"]/@data-value')).toBe('12');
+			expect(makeXPathParserBuilder(element)('STRING')('self::div[@data-value="12"]/@data-value')).toBe('12');
 			// Current node (.) cannot be tested in this way; use `self::<test>`.
-			expect(makeXPathParser(element)('STRING')('.div[@data-value="12"]/@data-value')).toBeUndefined()
+			expect(makeXPathParserBuilder(element)('STRING')('.div[@data-value="12"]/@data-value')).toBeUndefined()
 			// Fail to match root div if it does not meet condition.
-			expect(makeXPathParser(element)('STRING')('self::div[@data-value="14"]/@data-value')).toBeUndefined();
+			expect(makeXPathParserBuilder(element)('STRING')('self::div[@data-value="14"]/@data-value')).toBeUndefined();
 			// Current node (.) cannot be tested in this way; use `self::<test>`.
-			expect(makeXPathParser(element)('STRING')('./[@data-value="14"]/@data-value')).toBeUndefined();
+			expect(makeXPathParserBuilder(element)('STRING')('./[@data-value="14"]/@data-value')).toBeUndefined();
 			// Return [data-value] attribute of the current (result) element.
-			expect(makeXPathParser(element)('STRING')('./@data-value')).toBe('12');
+			expect(makeXPathParserBuilder(element)('STRING')('./@data-value')).toBe('12');
 			// Current (result) element has no [data-child] attribute.
-			expect(makeXPathParser(element)('STRING')('./@data-child')).toBeUndefined();
+			expect(makeXPathParserBuilder(element)('STRING')('./@data-child')).toBeUndefined();
 			// Return the first item with a [data-value] attribute.
-			expect(makeXPathParser(element)('STRING')('.//@data-value')).toBe('12');
+			expect(makeXPathParserBuilder(element)('STRING')('.//@data-value')).toBe('12');
 			// Return the first item with a [data-child] attribute.
-			expect(makeXPathParser(element)('STRING')('.//@data-child')).toBe('true');
+			expect(makeXPathParserBuilder(element)('STRING')('.//@data-child')).toBe('true');
 			// Return span beneath current (result) element.
-			expect(makeXPathParser(element)('STRING')('./span/@data-value')).toBe('13');
+			expect(makeXPathParserBuilder(element)('STRING')('./span/@data-value')).toBe('13');
 		});
 
 		it.each([
@@ -125,12 +125,12 @@ describe('extractor', () => {
 			const element = document.createElement('div');
 			element.innerHTML = '<span>12</span>';
 
-			expect(makeXPathParser(element)(type)(path)).toBe(expected);
+			expect(makeXPathParserBuilder(element)(type)(path)).toBe(expected);
 		});
 
 		it('returns undefined for an invalid XPath', () => {
 			expect.assertions(1);
-			expect(makeXPathParser(document.createElement('div'))('STRING')('//*[')).toBeUndefined();
+			expect(makeXPathParserBuilder(document.createElement('div'))('STRING')('//*[')).toBeUndefined();
 		});
 
 		it('returns undefined when XPath evaluation produces an unexpected result type', () => {
@@ -140,7 +140,7 @@ describe('extractor', () => {
 			} as XPathResult);
 
 			try {
-				expect(makeXPathParser(document.createElement('div'))('STRING')('.//span')).toBeUndefined();
+				expect(makeXPathParserBuilder(document.createElement('div'))('STRING')('.//span')).toBeUndefined();
 			} finally {
 				evaluate.mockRestore();
 			}
@@ -153,7 +153,7 @@ describe('extractor', () => {
 			} as unknown as XPathResult);
 
 			try {
-				expect(makeXPathParser(document.createElement('div'))('UNKNOWN' as Type)('.//span')).toBeUndefined();
+				expect(makeXPathParserBuilder(document.createElement('div'))('UNKNOWN' as Type)('.//span')).toBeUndefined();
 			} finally {
 				evaluate.mockRestore();
 			}
@@ -166,7 +166,7 @@ describe('extractor', () => {
 			});
 
 			try {
-				expect(makeXPathParser(document.createElement('div'))('STRING')('.//span')).toBeUndefined();
+				expect(makeXPathParserBuilder(document.createElement('div'))('STRING')('.//span')).toBeUndefined();
 			} finally {
 				evaluate.mockRestore();
 			}
@@ -178,7 +178,7 @@ describe('extractor', () => {
 			expect.assertions(2);
 			const data = {};
 			const element = document.createElement('div');
-			const extract = makeExtractionHandler(data)(element)('STRING');
+			const extract = makeCollectorBuilder(data)(element)('STRING');
 
 			expect(extract('label', '"hello"')).toBe(true);
 			expect(data).toEqual({label: 'hello'});
@@ -189,7 +189,7 @@ describe('extractor', () => {
 			const data = {};
 			const element = document.createElement('div');
 			element.innerHTML = '<span>12</span>';
-			const extract = makeExtractionHandler(data)(element)('NUMBER');
+			const extract = makeCollectorBuilder(data)(element)('NUMBER');
 
 			expect(extract('count', 'count(.//span)')).toBe(true);
 			expect(data).toEqual({count: 1});
@@ -199,7 +199,7 @@ describe('extractor', () => {
 			expect.assertions(2);
 			const data = {};
 			const element = document.createElement('div');
-			const extract = makeExtractionHandler(data)(element)('STRING');
+			const extract = makeCollectorBuilder(data)(element)('STRING');
 			expect(extract('key', 'not a source')).toBe(false);
 			expect(data).toEqual({});
 		});
@@ -207,7 +207,7 @@ describe('extractor', () => {
 		it('does not store a value that cannot be conformed to its type', () => {
 			expect.assertions(2);
 			const data = {};
-			const extract = makeExtractionHandler(data)(document.createElement('div'))('NUMBER');
+			const extract = makeCollectorBuilder(data)(document.createElement('div'))('NUMBER');
 			expect(extract('key', '"not a number"')).toBe(false);
 			expect(data).toEqual({});
 		});

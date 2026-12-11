@@ -121,14 +121,14 @@ export const isXPathSource = (source: unknown): source is XPathSource => {
 
 export const isCollectorDefinition = (definition: unknown): definition is CollectorDefinition => {
 	if (!objectHasProps(definition, {
-		source: 'array',
+		sources: 'array',
 		type: 'string',
 		key: 'string',
 	})) {
 		return false;
 	}
 
-	return definition.source.every(s => isStringSource(s) || isXPathSource(s)) && definition.type in typeMap;
+	return definition.sources.every(s => isStringSource(s) || isXPathSource(s)) && definition.type in typeMap;
 }
 
 export const isMatcherDefinition = (definition: unknown): definition is MatcherDefinition => {
