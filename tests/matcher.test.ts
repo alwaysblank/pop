@@ -1,12 +1,15 @@
 import makeMatcher from '../src/matcher';
-import type {Rule} from '../src/rules';
+import Rules, {Rule} from '../src/rules';
 
-const makeRule = (matchers: string[]): Rule => ({
-	id: 'test-rule',
-	event: 'click',
-	matchers,
-	extractors: [],
-});
+const makeRule = (matchers: string[]): Rule => {
+	return Rules.createRule(
+		'test-rule',
+		'click',
+		'test/channel',
+		matchers,
+		[]
+	);
+};
 
 describe('matcher', () => {
 	it('matches an element with the configured selector', () => {
@@ -34,7 +37,14 @@ describe('matcher', () => {
 		expect.assertions(1);
 		const element = document.createElement('button');
 
-		expect(makeMatcher(makeRule(['[', 'button']))(element)).toBe(true);
+		// Rules.createRule() will throw if rule is invalid, so we build it manually.
+		expect(makeMatcher({
+			id: 'test-rule',
+			trigger: 'click',
+			channel: 'test/channel',
+			matchers: ['[', 'button'],
+			extractors: [],
+		})(element)).toBe(true);
 	});
 
 	it.each([null, undefined, {}, document, 'button'])('rejects a non-element value: %p', (value) => {

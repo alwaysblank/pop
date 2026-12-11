@@ -1,11 +1,12 @@
-import type {Rule} from '../src/rules';
+import Rules, {Rule} from '../src/rules';
 
-const makeRule = (): Rule => ({
-	id: 'preloaded',
-	event: 'click',
-	matchers: ['button'],
-	extractors: [{source: ['"value"'], type: 'STRING', key: 'value'}],
-});
+const makeRule = (): Rule => Rules.createRule(
+	'preloaded',
+	'click',
+	'test/channel',
+	['button'],
+	[{source: ['"value"'], type: 'STRING', key: 'value'}],
+);
 
 const getPop = () => (window as Window & {
 	pop?: {
