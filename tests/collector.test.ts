@@ -3,10 +3,10 @@ import makeCollectorBuilder, {
 	isMatcherDefinition,
 	isStringSource,
 	isXPathSource,
-	makeMatcher,
+	makeMatcherDefinition,
 	makeXPathParserBuilder,
 	type CollectorDefinition,
-	type Type, ResultType, MatcherAction,
+	type Type, ResultType, MatcherAction, isCssSelector, getXPathExpression,
 } from '../src/collector';
 const {STRING, NUMBER} = ResultType;
 const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
@@ -76,10 +76,10 @@ describe('extractor', () => {
 	describe('makeMatcher', () => {
 		it('creates each matcher variant and rejects invalid collectors', () => {
 			const collectors: CollectorDefinition[] = [{sources: ['"value"'], type: STRING, key: 'value'}];
-			expect(makeMatcher(COLLECT, 'button', collectors)).toEqual({action: COLLECT, selector: 'button', collectors});
-			expect(makeMatcher(COLLECT_THEN_TERMINATE, 'button', collectors)).toEqual({action: COLLECT_THEN_TERMINATE, selector: 'button', collectors});
-			expect(makeMatcher(TERMINATE, 'button')).toEqual({action: TERMINATE, selector: 'button'});
-			expect(() => makeMatcher(COLLECT, 'button', [{sources: ['//*['], type: STRING, key: 'value'}])).toThrow('Invalid matcher definition');
+			expect(makeMatcherDefinition(COLLECT, 'button', collectors)).toEqual({action: COLLECT, selector: 'button', collectors});
+			expect(makeMatcherDefinition(COLLECT_THEN_TERMINATE, 'button', collectors)).toEqual({action: COLLECT_THEN_TERMINATE, selector: 'button', collectors});
+			expect(makeMatcherDefinition(TERMINATE, 'button')).toEqual({action: TERMINATE, selector: 'button'});
+			expect(() => makeMatcherDefinition(COLLECT, 'button', [{sources: ['//*['], type: STRING, key: 'value'}])).toThrow('Invalid matcher definition');
 		});
 	});
 
@@ -173,6 +173,84 @@ describe('extractor', () => {
 		});
 	});
 
+	describe('isCSSSelector', () => {
+		it.each([
+			['', false],
+			[' ', false],
+			['.', false],
+			['#', false],
+			['#0', false],
+			['#f', true],
+			['#f0', true],
+			['*', true],
+			['article', true],
+			['.file', true],
+			['#file', true],
+			['[data-state]', true],
+			["[data-state='open']", true],
+			[".file > select[value='three']", true],
+			['main > article + aside ~ section', true],
+			['h1, h2, h3', true],
+			['li:first-child', true],
+			['input:not([disabled])', true],
+			['file', true],
+			['> div', false],
+			['div >', false],
+			['div +', false],
+			['div,', false],
+			['div#', false],
+			['[', false],
+			['[data-state', false],
+			['[data-state=]', false],
+			['.file..selected', false],
+			[':unknown-pseudo', false],
+		])('%s is valid: %s', (selector, isValid) => {
+			expect.assertions(1);
+			expect(isCssSelector(selector)).toBe(isValid);
+		});
+
+		it.each([null, undefined, 0, false, {}, []])('rejects non-string input %p', (selector) => {
+			expect.assertions(1);
+			expect(isCssSelector(selector)).toBe(false);
+		});
+
+		it.each([
+			['.cached-valid', true],
+			['.cached-invalid[', false],
+		])('returns the same result for repeated input %s', (selector, isValid) => {
+			expect.assertions(2);
+			expect(isCssSelector(selector)).toBe(isValid);
+			expect(isCssSelector(selector)).toBe(isValid);
+		});
+	});
+
+	describe('getXPathExpression', () => {
+		it('should return a valid expression for a valid path', () => {
+			expect.assertions(1);
+			expect(getXPathExpression('/html/body/div')).toBeInstanceOf(XPathExpression);
+		});
+
+		it.each([
+			'\\',
+			'',
+			'///',
+			'/html/body/',
+			'//div[',
+			'//div[1',
+			'//div[=1]',
+			'//div]',
+			'(',
+			')',
+			'@',
+			'div::',
+			'div(',
+			"'unterminated",
+		])('should fail on an "%s"', (str) => {
+			expect.assertions(1);
+			expect(getXPathExpression(str)).toBeUndefined();
+		});
+	});
+
 	describe('makeExtractionHandler', () => {
 		const passthrough = (t: unknown) => t as string|boolean|number;
 
@@ -225,3 +303,4 @@ describe('extractor', () => {
 		});
 	});
 });
+

@@ -16,28 +16,10 @@ You can load `dist/bundle.js` to immediately use **Pop** on the page, or import 
 
 When using `bundle.js`, you can add rules via `window.pop.queue`:
 
-```js
-window.pop = window.pop || {queue: []};
+```ts
+import {createRule} from './ruleset';
 
-window.pop.queue.push({
-  id: 'rule-id',
-  event: 'click',
-  matchers: ['a[href]', 'h1'],
-  extractors: [
-    {
-			key: 'link',
-      type: 'STRING',
-      source: [
-				'./a/@href',
-      ]
-    },
-    {
-			key: 'title',
-      type: 'STRING',
-      source: [
-				'./h3/text()',
-      ]
-    }
-  ]
-});
+const rule = createRule(
+	crypto.randomUUID(),
+)
 ```

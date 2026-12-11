@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node ./build/build.js",
     "analyze": "node ./build/analyze.js",
+    "docs": "npx typedoc",
     "test": "jest"
   },
   "devDependencies": {
@@ -24,5 +25,8 @@
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
     "@parcel/watcher@2.6.0": true
+  },
+  "dependencies": {
+    "typedoc": "^0.28.20"
   }
 }

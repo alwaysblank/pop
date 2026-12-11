@@ -1,22 +1,17 @@
 import {createRule, Rule} from '../src/ruleset';
 import {MatcherAction, ResultType} from '../src/collector';
 
-const makeRule = (): Rule => createRule(
-	'preloaded',
-	'click',
-	'test/channel',
-	[
-		{
-			selector: 'button',
-			action: MatcherAction.COLLECT,
-			collectors: [{
-				sources: ['"value"'],
-				type: ResultType.STRING,
-				key: 'value'
-			}],
-		}
-	],
-);
+const makeRule = (): Rule => createRule('click', 'test/channel', [
+	{
+		selector: 'button',
+		action: MatcherAction.COLLECT,
+		collectors: [{
+			sources: ['"value"'],
+			type: ResultType.STRING,
+			key: 'value'
+		}],
+	}
+], 'preloaded');
 
 const getPop = () => (window as Window & {
 	pop?: {

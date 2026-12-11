@@ -272,7 +272,7 @@ describe('Rules', () => {
 		expect.assertions(1);
 		const rule = makeRule('one');
 
-		expect(createRule(rule.id, rule.trigger, rule.channel, rule.matchers)).toEqual(rule);
+		expect(createRule(rule.trigger, rule.channel, rule.matchers, rule.id)).toEqual(rule);
 	});
 
 	it.each([
@@ -294,6 +294,6 @@ describe('Rules', () => {
 		{...makeRule('one'), matchers: [{selector: 'button', action: COLLECT, collectors: [{sources: [], type: 'UNKNOWN', key: 'value'}]} as unknown as MatcherDefinition]},
 	])('will not create invalid rules: %p', ({id, trigger, channel, matchers}) => {
 		expect.assertions(1);
-		expect(() => createRule(id, trigger, channel, matchers)).toThrow('Invalid rule');
+		expect(() => createRule(trigger, channel, matchers, id)).toThrow('Invalid rule');
 	})
 });

@@ -1,3 +1,9 @@
+/**
+ * Utility functions used across the codebase.
+ *
+ * @module pop/util
+ */
+
 declare global {
 	interface Window {
 		pop_logger?: Partial<{
@@ -95,4 +101,16 @@ export const toBoolean = (input: unknown): boolean => {
 		if ('true' === input) return true;
 	}
 	return !!input;
+}
+
+export const getUUID = () => {
+	try {
+		return crypto.randomUUID();
+	} catch (_) {
+		return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+			const r = crypto.getRandomValues(new Uint8Array(1))[0];
+			const v = c === 'x' ? (r & 0x0f) : ((r & 0x03) | 0x08);
+			return v.toString(16);
+		});
+	}
 }

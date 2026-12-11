@@ -1,0 +1,11 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "src/pop.ts",
+    "src/collector.ts",
+    "src/event.ts",
+    "src/ruleset.ts",
+    "src/util.ts"
+  ],
+  "out": "./docs"
+}

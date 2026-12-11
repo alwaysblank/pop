@@ -1,15 +1,27 @@
-import createRuleset, {isRuleset, Rule} from './ruleset';
+import createRuleset, {isRuleset, Rule, Ruleset} from './ruleset';
 import makeCollectorBuilder, {MatcherAction, SourceTypeMap} from './collector';
 import {CollectedData, objectHasProps, toBoolean, toNumber, toString} from './util';
 import PopEvent from './event';
 
-type Hub = Window|Document|DocumentFragment|HTMLElement; // Only allow Nodes which can receive events that bubble up the DOM.
+/**
+ * `EventTarget` that can receive events that bubble up the DOM.
+ */
+export type Hub = Window|Document|DocumentFragment|HTMLElement;
+
+/**
+ * The primary entry point for Pop when interacting at runtime.
+ */
 export type Pop = {
-	rules: ReturnType<typeof createRuleset>,
+	rules: Ruleset,
 }
 
 const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
 
+/**
+ * Create a {@link Pop} instance.
+ * @param hub An `EventTarget` that can receive events that bubble up the DOM—usually `window`.
+ * @param [initialRules] An array of {@link Rule} instances.
+ */
 const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 	const controller = new AbortController();
 	const rules = createRuleset(
@@ -69,6 +81,9 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 	return pop;
 }
 
+/**
+ * Determine whether a value is a {@link Pop} instance.
+ */
 export const isPop = (pop: unknown): pop is Pop => {
 	return objectHasProps(pop, {
 		rules: 'object',

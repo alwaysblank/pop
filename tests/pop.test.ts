@@ -6,12 +6,11 @@ const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
 const {STRING, BOOLEAN, NUMBER} = ResultType;
 
 const makeRule = (id: string, trigger: string = 'click', channel: string = 'test/channel', selector = 'button', source = '"value"'): Rule => {
-	return createRule(
-		id,
-		trigger,
-		channel,
-		[{selector, action: COLLECT, collectors: [{sources: [source], type: STRING, key: id}]}],
-	)
+	return createRule(trigger, channel, [{
+		selector,
+		action: COLLECT,
+		collectors: [{sources: [source], type: STRING, key: id}]
+	}], id)
 };
 
 const getDispatcher = () => {
@@ -193,11 +192,19 @@ describe('Pop', () => {
 		expect.assertions(2);
 		const pop = createPop(dispatcher);
 		const onDispatch = jest.fn();
-		pop.rules.push(createRule('scoped', 'click', 'test/channel', [
-			{selector: 'button', action: COLLECT, collectors: [{sources: ['"button value"'], type: STRING, key: 'button'}]},
+		pop.rules.push(createRule('click', 'test/channel', [
+			{
+				selector: 'button',
+				action: COLLECT,
+				collectors: [{sources: ['"button value"'], type: STRING, key: 'button'}]
+			},
 			{selector: 'span', action: COLLECT, collectors: [{sources: ['"span value"'], type: STRING, key: 'span'}]},
-			{selector: 'h1', action: COLLECT, collectors: [{sources: ['"heading value"'], type: STRING, key: 'heading'}]},
-		]));
+			{
+				selector: 'h1',
+				action: COLLECT,
+				collectors: [{sources: ['"heading value"'], type: STRING, key: 'heading'}]
+			},
+		], 'scoped'));
 		dispatcher.addEventListener('test/channel', onDispatch);
 
 		dispatcher.querySelector('span')?.click();
@@ -210,10 +217,18 @@ describe('Pop', () => {
 		expect.assertions(3);
 		const pop = createPop(dispatcher);
 		const onDispatch = jest.fn();
-		pop.rules.push(createRule('collect', 'click', 'test/channel', [
-			{selector: 'button', action: COLLECT, collectors: [{sources: ['"button value"'], type: STRING, key: 'button'}]},
-			{selector: 'div', action: COLLECT, collectors: [{sources: ['"ancestor value"'], type: STRING, key: 'ancestor'}]},
-		]));
+		pop.rules.push(createRule('click', 'test/channel', [
+			{
+				selector: 'button',
+				action: COLLECT,
+				collectors: [{sources: ['"button value"'], type: STRING, key: 'button'}]
+			},
+			{
+				selector: 'div',
+				action: COLLECT,
+				collectors: [{sources: ['"ancestor value"'], type: STRING, key: 'ancestor'}]
+			},
+		], 'collect'));
 		dispatcher.addEventListener('test/channel', onDispatch);
 
 		clickButton();
@@ -226,11 +241,19 @@ describe('Pop', () => {
 		expect.assertions(3);
 		const pop = createPop(dispatcher);
 		const onDispatch = jest.fn();
-		pop.rules.push(createRule('collect-then-stop', 'click', 'test/channel', [
-			{selector: 'button', action: COLLECT_THEN_TERMINATE, collectors: [{sources: ['"first"'], type: STRING, key: 'collected'}]},
-			{selector: 'button', action: COLLECT, collectors: [{sources: ['"later matcher"'], type: STRING, key: 'later'}]},
+		pop.rules.push(createRule('click', 'test/channel', [
+			{
+				selector: 'button',
+				action: COLLECT_THEN_TERMINATE,
+				collectors: [{sources: ['"first"'], type: STRING, key: 'collected'}]
+			},
+			{
+				selector: 'button',
+				action: COLLECT,
+				collectors: [{sources: ['"later matcher"'], type: STRING, key: 'later'}]
+			},
 			{selector: 'div', action: COLLECT, collectors: [{sources: ['"ancestor"'], type: STRING, key: 'ancestor'}]},
-		]));
+		], 'collect-then-stop'));
 		dispatcher.addEventListener('test/channel', onDispatch);
 
 		clickButton();
@@ -243,11 +266,15 @@ describe('Pop', () => {
 		expect.assertions(3);
 		const pop = createPop(dispatcher);
 		const onDispatch = jest.fn();
-		pop.rules.push(createRule('stop', 'click', 'test/channel', [
+		pop.rules.push(createRule('click', 'test/channel', [
 			{selector: 'button', action: TERMINATE},
-			{selector: 'button', action: COLLECT, collectors: [{sources: ['"later matcher"'], type: STRING, key: 'later'}]},
+			{
+				selector: 'button',
+				action: COLLECT,
+				collectors: [{sources: ['"later matcher"'], type: STRING, key: 'later'}]
+			},
 			{selector: 'div', action: COLLECT, collectors: [{sources: ['"ancestor"'], type: STRING, key: 'ancestor'}]},
-		]));
+		], 'stop'));
 		dispatcher.addEventListener('test/channel', onDispatch);
 
 		clickButton();
@@ -260,7 +287,7 @@ describe('Pop', () => {
 		expect.assertions(3);
 		const pop = createPop(dispatcher);
 		const onDispatch = jest.fn();
-		pop.rules.push(createRule('sources', 'click', 'test/channel', [
+		pop.rules.push(createRule('click', 'test/channel', [
 			{
 				selector: 'button',
 				action: COLLECT,
@@ -270,7 +297,7 @@ describe('Pop', () => {
 					{sources: ['"0"', '"1"'], type: NUMBER, key: 'zeroValue'},
 				],
 			},
-		]));
+		], 'sources'));
 		dispatcher.addEventListener('test/channel', onDispatch);
 
 		clickButton();
