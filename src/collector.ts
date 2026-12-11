@@ -27,25 +27,26 @@ type MatcherBase = {
 	action: number;
 }
 export type Collect = MatcherBase & {
-	action: typeof actionType['COLLECT'];
+	action: typeof MatcherAction['COLLECT'];
 	collectors: CollectorDefinition[];
 }
 export type CollectThenTerminate = MatcherBase & {
-	action: typeof actionType['COLLECT_THEN_TERMINATE'];
+	action: typeof MatcherAction['COLLECT_THEN_TERMINATE'];
 	collectors: CollectorDefinition[];
 }
 export type Terminate = MatcherBase & {
-	action: typeof actionType['TERMINATE'];
+	action: typeof MatcherAction['TERMINATE'];
 }
 export type MatcherDefinition = Collect | CollectThenTerminate | Terminate;
+type XPathType = XPathResult['BOOLEAN_TYPE'] | XPathResult['NUMBER_TYPE'] | XPathResult['STRING_TYPE'];
 
-export const actionType = {
+export const MatcherAction = {
 	COLLECT: 1,
 	COLLECT_THEN_TERMINATE: 2,
 	TERMINATE: 3,
 } as const;
 
-export const conformTo = {
+export const ResultType = {
 	NUMBER: 1,
 	STRING: 2,
 	BOOLEAN: 3,
@@ -64,7 +65,6 @@ const makeCollectorBuilder = (data: CollectedData) => (element: Element) => (typ
 	}
 }
 
-type XPathType = XPathResult['BOOLEAN_TYPE'] | XPathResult['NUMBER_TYPE'] | XPathResult['STRING_TYPE'];
 export const makeXPathParserBuilder = (el: Element) => (type: XPathType) => (path: XPathSource) => {
 	const expression = getXPathExpression(path);
 	if (!(expression instanceof XPathExpression)) return undefined;
@@ -120,10 +120,10 @@ export const isMatcherDefinition = (definition: unknown): definition is MatcherD
 
 	const {action} = definition;
 
-	if (actionType.TERMINATE === action) {
+	if (MatcherAction.TERMINATE === action) {
 		return true;
 	}
-	if (actionType.COLLECT === action || actionType.COLLECT_THEN_TERMINATE === action) {
+	if (MatcherAction.COLLECT === action || MatcherAction.COLLECT_THEN_TERMINATE === action) {
 		return objectHasProps(definition, {collectors: 'array'})
 			&& definition.collectors.every(isCollectorDefinition);
 	}

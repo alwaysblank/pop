@@ -1,5 +1,5 @@
 import createRuleset, {isRuleset, Rule} from './ruleset';
-import makeCollectorBuilder, {actionType, SourceTypeMap} from './collector';
+import makeCollectorBuilder, {MatcherAction, SourceTypeMap} from './collector';
 import {CollectedData, objectHasProps, toBoolean, toNumber, toString} from './util';
 import PopEvent from './event';
 
@@ -8,7 +8,7 @@ export type Pop = {
 	rules: ReturnType<typeof createRuleset>,
 }
 
-const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = actionType;
+const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
 
 const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 	const controller = new AbortController();

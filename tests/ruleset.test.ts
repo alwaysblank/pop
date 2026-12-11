@@ -1,7 +1,7 @@
 import createRuleset, {createRule, isRule, resolveId, Rule} from '../src/ruleset';
-import {actionType, conformTo, MatcherDefinition} from '../src/collector';
+import {MatcherAction, ResultType, MatcherDefinition} from '../src/collector';
 
-const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = actionType;
+const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
 
 const makeRule = (
 	id: string,
@@ -10,7 +10,7 @@ const makeRule = (
 	matchers: MatcherDefinition[] = [{
 		selector: 'button',
 		action: COLLECT,
-		collectors: [{sources: ['"value"'], type: conformTo.STRING, key: 'value'}],
+		collectors: [{sources: ['"value"'], type: ResultType.STRING, key: 'value'}],
 	}],
 ): Rule => {
 	return {id, trigger, channel, matchers};
@@ -260,8 +260,8 @@ describe('Rules', () => {
 	it('recognizes a valid rule', () => {
 		expect.assertions(1);
 		const rule = makeRule('one', 'click', 'test/channel', [
-			{selector: 'button', action: COLLECT, collectors: [{sources: ['"value"'], type: conformTo.STRING, key: 'value'}]},
-			{selector: 'button', action: COLLECT_THEN_TERMINATE, collectors: [{sources: ['"value"'], type: conformTo.STRING, key: 'value'}]},
+			{selector: 'button', action: COLLECT, collectors: [{sources: ['"value"'], type: ResultType.STRING, key: 'value'}]},
+			{selector: 'button', action: COLLECT_THEN_TERMINATE, collectors: [{sources: ['"value"'], type: ResultType.STRING, key: 'value'}]},
 			{selector: 'button', action: TERMINATE},
 		]);
 

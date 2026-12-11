@@ -1,5 +1,5 @@
 import {createRule, Rule} from '../src/ruleset';
-import {actionType, conformTo} from '../src/collector';
+import {MatcherAction, ResultType} from '../src/collector';
 
 const makeRule = (): Rule => createRule(
 	'preloaded',
@@ -8,10 +8,10 @@ const makeRule = (): Rule => createRule(
 	[
 		{
 			selector: 'button',
-			action: actionType.COLLECT,
+			action: MatcherAction.COLLECT,
 			collectors: [{
 				sources: ['"value"'],
-				type: conformTo.STRING,
+				type: ResultType.STRING,
 				key: 'value'
 			}],
 		}

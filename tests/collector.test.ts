@@ -5,10 +5,10 @@ import makeCollectorBuilder, {
 	isXPathSource,
 	makeXPathParserBuilder,
 	type CollectorDefinition,
-	type Type, conformTo, actionType,
+	type Type, ResultType, MatcherAction,
 } from '../src/collector';
-const {STRING, NUMBER} = conformTo;
-const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = actionType;
+const {STRING, NUMBER} = ResultType;
+const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
 describe('extractor', () => {
 		describe('source validation', () => {
 		it.each(['"text"', '""'])('recognizes a quoted string source: %s', (source) => {
@@ -102,7 +102,7 @@ describe('extractor', () => {
 		it.each([
 			[STRING, 'string(.//span)', '12'],
 			[NUMBER, 'number(.//span)', 12],
-			[conformTo.BOOLEAN, 'boolean(.//span)', true],
+			[ResultType.BOOLEAN, 'boolean(.//span)', true],
 		])('evaluates a %s XPath value', (type, path, expected) => {
 			expect.assertions(1);
 			const element = document.createElement('div');

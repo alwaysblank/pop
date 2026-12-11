@@ -1,9 +1,9 @@
 import {createRule, type Rule} from '../src/ruleset';
 import createPop from '../src/pop';
-import {actionType, conformTo} from '../src/collector';
+import {MatcherAction, ResultType} from '../src/collector';
 
-const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = actionType;
-const {STRING, BOOLEAN, NUMBER} = conformTo;
+const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
+const {STRING, BOOLEAN, NUMBER} = ResultType;
 
 const makeRule = (id: string, trigger: string = 'click', channel: string = 'test/channel', selector = 'button', source = '"value"'): Rule => {
 	return createRule(
