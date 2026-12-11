@@ -77,3 +77,7 @@ export const logger = (level: 'info'|'debug'|'warn'|'error', message: string, ..
 	}
 	logger && logger(message, ...args);
 }
+
+export const unquote = (string: string) => {
+	return string.replace(/^"(.*)"$/, '$1');
+}

@@ -20,6 +20,8 @@ const makeQueue = <T>(queue: T[], process: (item: T) => void): T[] => {
 		}
 	};
 
+	drain();
+
 	queue.push = (...items: T[]): number => {
 		const length = Array.prototype.push.apply(queue, items);
 		drain();
