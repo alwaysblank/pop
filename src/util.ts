@@ -23,7 +23,6 @@ export type PropertyRule = Record<string, keyof TypeMap>;
 export type ObjectType<P extends PropertyRule> = {
 	[Property in keyof P]: TypeMap[P[Property]];
 }
-export type ValueOf<T> = T[keyof T];
 export type CSSSelector = string;
 export type CollectedData = Record<string, string | number | boolean>;
 
@@ -38,25 +37,27 @@ export const objectHasProps = <Props extends Record<string, keyof TypeMap
 	if (typeof obj !== 'object' || obj === null) return false;
 
 	const record = obj as Record<string, unknown>;
-	for (const k in props) {
-		if (!(k in record) && props[k] !== 'undefined') return false;
-		const v = record[k];
-
-		switch (props[k]) {
-			case 'any':
-				break;
-			case 'array':
-				if (!Array.isArray(v)) return false;
-				break;
-			case 'object':
-				if (typeof v !== 'object' || v === null) return false;
-				break;
-			case 'function':
-				if (typeof v !== 'function') return false;
-				break;
-			default:
-				if (typeof v !== props[k]) return false;
+	for (const key in props) {
+		if (!(key in record) && props[key] !== 'undefined') return false;
+		const value = record[key];
+		const expectedType = props[key];
+		if ('any' === expectedType) {
+			continue;
 		}
+		if ('array' === expectedType) {
+			if (Array.isArray(value)) {
+				continue;
+			} else {
+				return false;
+			}
+		}
+		if ('object' === expectedType && (typeof value !== 'object' || value === null)) {
+			return false;
+		}
+		if ('function' === expectedType && typeof value !== 'function') {
+			return false;
+		}
+		if (typeof value !== expectedType) return false;
 	}
 	return true;
 };
@@ -65,21 +66,7 @@ export const objectHasProps = <Props extends Record<string, keyof TypeMap
  * Log a message.
  */
 export const logger = (level: 'info'|'debug'|'warn'|'error', message: string, ...args: unknown[] ) => {
-	let logger;
-	switch (level) {
-		case 'info':
-			logger = window.pop_logger?.info || console.log;
-			break;
-		case 'debug':
-			logger = window.pop_logger?.debug || console.debug;
-			break;
-		case 'warn':
-			logger = window.pop_logger?.warn || console.warn;
-			break;
-		case 'error':
-			logger = window.pop_logger?.error || console.error;
-			break;
-	}
+	const logger = window.pop_logger?.[level] || console[level === 'info' ? 'log' : level];
 	logger && logger(message, ...args);
 }
 
