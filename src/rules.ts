@@ -51,7 +51,7 @@ class Rules {
 		return this._rules.get(id);
 	}
 
-	rules(): Rule[] {
+	all(): Rule[] {
 		return [...this._rules.values()];
 	}
 
