@@ -10,6 +10,15 @@ describe('makeQueue', () => {
 		expect(newQueue.length).toBe(0);
 	});
 
+	it('skips falsy queue items', () => {
+		expect.assertions(2);
+		const process = jest.fn();
+		const queue = makeQueue([0], process);
+
+		expect(process).not.toHaveBeenCalled();
+		expect(queue).toHaveLength(0);
+	});
+
 	it('processes items when they are pushed', () => {
 		expect.assertions(2);
 		const process = jest.fn();

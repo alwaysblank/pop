@@ -130,6 +130,19 @@ describe('Pop', () => {
 		expect(handler).not.toHaveBeenCalled();
 	});
 
+	it('returns when the event rule lookup is missing', () => {
+		expect.assertions(2);
+		const pop = new Pop(dispatcher);
+		const forEvent = jest.spyOn(pop.rules, 'forEvent').mockReturnValue(undefined as unknown as Rule[]);
+		const onDispatch = jest.fn();
+		dispatcher.addEventListener('test/channel', onDispatch);
+
+		pop.handleEvent(new Event('click'));
+
+		expect(forEvent).toHaveBeenCalledWith('click');
+		expect(onDispatch).not.toHaveBeenCalled();
+	});
+
 	it('tracks rule event and sends payload', () => {
 		expect.assertions(7);
 		const control = jest.fn();
