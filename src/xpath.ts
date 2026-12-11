@@ -12,3 +12,12 @@ export const getXPathExpression = (pathString: string): undefined | XPathExpress
 		return undefined;
 	}
 }
+
+export const ensureLocalXPath = (string: string): undefined | string => {
+	if (!string.startsWith('.')) {
+		string = `.${string}`;
+	}
+	const valid = 'undefined' !== typeof getXPathExpression(string);
+
+	return valid ? string : undefined;
+}
