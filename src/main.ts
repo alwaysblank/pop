@@ -1,10 +1,10 @@
-import Pop from './pop';
-import {Rule} from './rules';
+import createPop, {isPop, type Pop} from './pop';
+import {Rule} from './ruleset';
 
 declare global {
 	interface Window {
-		pop: Pop|{queue: Rule[]}
+		pop: Pop|{rules: Rule[]}
 	}
 }
 
-window.pop = new Pop(window, window.pop?.queue || []);
+window.pop = isPop(window.pop) ? window.pop : createPop(window, window.pop?.rules || []);

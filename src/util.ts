@@ -15,6 +15,7 @@ export type TypeMap = {
 	number: number;
 	array: Array<unknown>;
 	object: object;
+	function: Function;
 	any: any; // i.e. we just care that the key is set, not what the value type is.
 	undefined: undefined; // i.e. it doesn't exist.
 }
@@ -48,6 +49,9 @@ export const objectHasProps = <Props extends Record<string, keyof TypeMap
 				break;
 			case 'object':
 				if (typeof v !== 'object' || v === null) return false;
+				break;
+			case 'function':
+				if (typeof v !== 'function') return false;
 				break;
 			default:
 				if (typeof v !== props[k]) return false;
