@@ -11,6 +11,3 @@ yarn-error.log*
 .DS_Store
 
 .vscode/*
-
-# Don't track lockfiles
-package-lock.json
