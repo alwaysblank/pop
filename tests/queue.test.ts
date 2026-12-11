@@ -2,6 +2,7 @@ import makeQueue from '../src/queue';
 
 describe('makeQueue', () => {
 	it('returns the original queue', () => {
+		expect.assertions(2);
 		const initialQueue = [1];
 
 		const newQueue = makeQueue(initialQueue, jest.fn());
@@ -10,6 +11,7 @@ describe('makeQueue', () => {
 	});
 
 	it('processes items when they are pushed', () => {
+		expect.assertions(2);
 		const process = jest.fn();
 		const queue = makeQueue<number>([], process);
 
@@ -20,6 +22,7 @@ describe('makeQueue', () => {
 	});
 
 	it('processes pushed items in order', () => {
+		expect.assertions(1);
 		const processed: number[] = [];
 		const queue = makeQueue<number>([], item => processed.push(item));
 
@@ -29,6 +32,7 @@ describe('makeQueue', () => {
 	});
 
 	it('processes preloaded items before newly pushed items', () => {
+		expect.assertions(3);
 		const processed: number[] = [];
 		const queue = makeQueue([1, 2], item => processed.push(item));
 
@@ -41,12 +45,14 @@ describe('makeQueue', () => {
 	});
 
 	it('returns the updated queue length from push', () => {
+		expect.assertions(1);
 		const queue = makeQueue<number>([], jest.fn());
 
 		expect(queue.push(1, 2)).toBe(2);
 	});
 
 	it('processes items added during a drain after the current item', () => {
+		expect.assertions(2);
 		const processed: number[] = [];
 		let queue: number[];
 		queue = makeQueue<number>([], item => {
@@ -61,6 +67,7 @@ describe('makeQueue', () => {
 	});
 
 	it('logs a processing error and continues when another item is pushed', () => {
+		expect.assertions(5);
 		const error = new Error('processing failed');
 		const processed: number[] = [];
 		const process = jest.fn((item: number) => {

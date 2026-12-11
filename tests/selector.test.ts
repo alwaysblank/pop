@@ -33,10 +33,12 @@ describe('selector', () => {
 			['.file..selected', false],
 			[':unknown-pseudo', false],
 		])('%s is valid: %s', (selector, isValid) => {
+			expect.assertions(1);
 			expect(isCssSelector(selector)).toBe(isValid);
 		});
 
 		it.each([null, undefined, 0, false, {}, []])('rejects non-string input %p', (selector) => {
+			expect.assertions(1);
 			expect(isCssSelector(selector)).toBe(false);
 		});
 
@@ -44,6 +46,7 @@ describe('selector', () => {
 			['.cached-valid', true],
 			['.cached-invalid[', false],
 		])('returns the same result for repeated input %s', (selector, isValid) => {
+			expect.assertions(2);
 			expect(isCssSelector(selector)).toBe(isValid);
 			expect(isCssSelector(selector)).toBe(isValid);
 		});
