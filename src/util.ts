@@ -23,6 +23,7 @@ export type PropertyRule = Record<string, keyof TypeMap>;
 export type ObjectType<P extends PropertyRule> = {
 	[Property in keyof P]: TypeMap[P[Property]];
 }
+export type ValueOf<T> = T[keyof T];
 export type CSSSelector = string;
 export type CollectedData = Record<string, string | number | boolean>;
 
@@ -84,4 +85,8 @@ export const logger = (level: 'info'|'debug'|'warn'|'error', message: string, ..
 
 export const unquote = (string: string) => {
 	return string.replace(/^"(.*)"$/, '$1');
+}
+
+export const isType = <T extends keyof TypeMap>(t: T) => (v: unknown): v is T => {
+	if
 }
