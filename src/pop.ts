@@ -6,6 +6,7 @@ import PopEvent from './event';
 
 type InstanceInit = ['lc', 'init', 'pre'|'post', Pop];
 type RuleAction = ['lc', 'rule', 'add'|'remove', Rule, Pop];
+type Hub = Window|Document|DocumentFragment|HTMLElement; // Only allow Nodes which can receive events that bubble up the DOM.
 
 class Pop {
 	static EVENT_CHANNEL = 'pop/event';
@@ -15,7 +16,7 @@ class Pop {
 	private _queue: Rule[] = []; // Transient queue for adding rules; should be empty most of the time.
 
 	constructor(
-		private hub: EventTarget,
+		private hub: Hub,
 		queue: typeof this._queue = [],
 	) {
 		this.send<InstanceInit>(['lc', 'init', 'pre', this]);
