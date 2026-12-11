@@ -185,6 +185,16 @@ describe('extractor', () => {
 			expect(data).toEqual({count: 1});
 		});
 
+		it('passes an invalid XPath source to the converter as undefined', () => {
+			const data = {};
+			const extract = makeCollectorBuilder(data)(document.createElement('div'))(STRING);
+			const converter = jest.fn(() => 'fallback');
+
+			expect(extract('value', '//*[', converter)).toBe(true);
+			expect(converter).toHaveBeenCalledWith(undefined);
+			expect(data).toEqual({value: 'fallback'});
+		});
+
 		it('converters that throw errors result in `false`', () => {
 			expect.assertions(2);
 			const data = {};

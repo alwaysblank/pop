@@ -51,26 +51,15 @@ export const conformTo = {
 	BOOLEAN: 3,
 } as const;
 
-const makeCollectorBuilder = (data: CollectedData) => {
-	return (element: Element) => {
-		const needsType = makeXPathParserBuilder(element);
-		return (type: Type) => {
-			const parser = needsType(type);
-			return <T extends boolean|string|number>(key: Key, source: Source, converter: (value: unknown) => T) => {
-				let value;
-				if (isStringSource(source)) {
-					value = unquote(source);
-				} else if (isXPathSource(source)) {
-					value = parser(source);
-				}
-				try {
-					value = converter(value);
-					data[key] = value;
-					return true;
-				} catch (_) {
-					return false;
-				}
-			}
+const makeCollectorBuilder = (data: CollectedData) => (element: Element) => (type: Type) => {
+	const parser = makeXPathParserBuilder(element)(type);
+	return <T extends boolean|string|number>(key: Key, source: Source, converter: (value: unknown) => T) => {
+		const value = isStringSource(source) ? unquote(source) : parser(source);
+		try {
+			data[key] = converter(value);
+			return true;
+		} catch (_) {
+			return false;
 		}
 	}
 }
@@ -136,8 +125,7 @@ export const isMatcherDefinition = (definition: unknown): definition is MatcherD
 	}
 	if (actionType.COLLECT === action || actionType.COLLECT_THEN_TERMINATE === action) {
 		return objectHasProps(definition, {collectors: 'array'})
-			? definition.collectors.every(isCollectorDefinition)
-			: false;
+			&& definition.collectors.every(isCollectorDefinition);
 	}
 	return false;
 }
