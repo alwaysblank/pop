@@ -1,6 +1,6 @@
 import {CSSSelector, objectHasProps} from './util';
 import {ExtractorDefinition, isExtractorRule} from './extractor';
-import {isCSSSelector} from './selector';
+import {isCssSelector} from './selector';
 
 export type EventName = string;
 export type UniqueID = string;
@@ -78,7 +78,7 @@ class Rules {
 			return false;
 		}
 
-		return rule.matchers.every(isCSSSelector) && rule.extractors.every(isExtractorRule);
+		return rule.matchers.every(isCssSelector) && rule.extractors.every(isExtractorRule);
 	}
 }
 

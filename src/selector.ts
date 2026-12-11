@@ -3,7 +3,7 @@ import {CSSSelector} from './util';
 const selectorFragment = document.createDocumentFragment();
 const validSelectorCache = new Set();
 const invalidSelectorCache = new Set();
-export const isCSSSelector = (selector: unknown): selector is CSSSelector => {
+export const isCssSelector = (selector: unknown): selector is CSSSelector => {
 	if (typeof selector !== 'string' || '' === selector.trim()) return false;
 	if (invalidSelectorCache.has(selector)) return false;
 	if (validSelectorCache.has(selector)) return true;
@@ -14,5 +14,5 @@ export const isCSSSelector = (selector: unknown): selector is CSSSelector => {
 		invalidSelectorCache.add(selector);
 	}
 
-	return isCSSSelector(selector);
+	return isCssSelector(selector);
 };
