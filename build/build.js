@@ -1,5 +1,5 @@
 import * as esbuild from 'esbuild';
-import { createBuildSettings } from '../settings.js';
+import { createBuildSettings } from './settings.js';
 
 const settings = createBuildSettings({ minify: true });
 
