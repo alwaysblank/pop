@@ -3,22 +3,39 @@ import makeQueue from './queue';
 import makeMatcher from './matcher';
 import makeExtractionHandler from './extractor';
 import {CollectedData} from './util';
+import PopEvent from './event';
+
+type InstanceInit = ['lc', 'init', 'pre'|'post', Pop];
+type RuleAction = ['lc', 'rule', 'add'|'remove', Rule, Pop];
 
 class Pop {
+	static EVENT_CHANNEL = 'pop/event';
+
 	private controller = new AbortController();
 	private _rules: Rules;
 	private _queue: Rule[] = []; // Transient queue for adding rules; should be empty most of the time.
 
 	constructor(
-		private dispatcher: EventTarget,
-		private dispatchEvent: EventName,
+		private hub: EventTarget,
 		queue: typeof this._queue = [],
 	) {
+		this.send<InstanceInit>(['lc', 'init', 'pre', this]);
 		this._rules = new Rules({
-			onSet: (rule: Rule) => this.dispatcher.addEventListener(rule.event, this, {signal: this.controller.signal}),
-			onDelete: (rule: Rule) => this.dispatcher.removeEventListener(rule.event, this),
+			onSet: (rule: Rule) => {
+				this.hub.addEventListener(rule.trigger, this, {signal: this.controller.signal});
+				this.send<RuleAction>(['lc', 'rule', 'add', rule, this]);
+			},
+			onDelete: (rule: Rule) => {
+				this.hub.removeEventListener(rule.trigger, this);
+				this.send<RuleAction>(['lc', 'rule', 'remove', rule, this]);
+			},
 		});
 		this._queue = makeQueue(queue, (rule: Rule) => this._rules.add(rule));
+		this.send<InstanceInit>(['lc', 'init', 'post', this]);
+	}
+
+	private send<P>(payload: P, channel: string = Pop.EVENT_CHANNEL) {
+		this.hub.dispatchEvent(new PopEvent(channel, payload));
 	}
 
 	get queue(): typeof this._queue {
@@ -68,7 +85,7 @@ class Pop {
 				}
 			}
 		}
-		this.dispatcher.dispatchEvent(new CustomEvent(this.dispatchEvent, {detail: data}));
+		this.send(data, channel);
 	}
 }
 
