@@ -12,9 +12,24 @@ import {Pop} from './pop';
 import {Rule} from './ruleset';
 import {CollectedData, CSSSelector, logger, objectHasProps, unquote} from './util';
 
+/**
+ * XPath expression used to extract data from the DOM.
+ */
 export type XPathSource = string;
+
+/**
+ * String which will simply be returned as-is when a rule matches.
+ */
 export type StringSource = string;
+
+/**
+ * The value type expected to be returned by a {@link CollectorDefinition}.
+ */
 export type Type = keyof SourceTypeMap;
+
+/**
+ *
+ */
 export type Key = string;
 export type Source = StringSource | XPathSource;
 export type CollectorDefinition = {
