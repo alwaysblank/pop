@@ -68,7 +68,7 @@ describe('Rules', () => {
 			expect(rs).toBeInstanceOf(Map);
 			expect(rs.get(uniqueId('one'))).toBe(rule);
 			expect(evs).toBeInstanceOf(Map);
-			expect(evs.get(trigger('click'))).toStrictEqual([uniqueId('one')]);
+			expect(evs.get(trigger('click'))).toStrictEqual(new Set([uniqueId('one')]));
 		});
 		const rules = createRuleset(onSet);
 
@@ -244,10 +244,14 @@ describe('Rules', () => {
 		const observedIndexes: Array<[boolean, string[] | undefined]> = [];
 		const rules = createRuleset(
 			(rule, _rules, eventToID) => {
-				observedSetIndexes.push([eventToID.has(rule.trigger), eventToID.get(rule.trigger)]);
+				const events = eventToID.get(rule.trigger);
+				const strings = events ? [...events.values()] : undefined;
+				observedSetIndexes.push([eventToID.has(rule.trigger), strings]);
 			},
 			(rule, _rules, eventToID) => {
-				observedIndexes.push([eventToID.has(rule.trigger), eventToID.get(rule.trigger)]);
+				const events = eventToID.get(rule.trigger);
+				const strings = events ? [...events.values()] : undefined;
+				observedIndexes.push([eventToID.has(rule.trigger), strings]);
 			},
 		);
 		rules.push(firstRule, secondRule);

@@ -33,9 +33,6 @@ export const objectHasProps = <Props extends Record<string, keyof TypeMap
 		if ('object' === expectedType && (typeof value !== 'object' || value === null)) {
 			return false;
 		}
-		if ('function' === expectedType && typeof value !== 'function') {
-			return false;
-		}
 		if (typeof value !== expectedType) return false;
 	}
 	return true;
@@ -45,7 +42,7 @@ export const objectHasProps = <Props extends Record<string, keyof TypeMap
  * Log a message.
  */
 export const logger = (level: 'info'|'debug'|'warn'|'error', message: string, ...args: unknown[] ) => {
-	const logger = window.pop_logger?.[level] || console[level === 'info' ? 'log' : level];
+	const logger = window.pop_logger?.[level] || console[level];
 	logger && logger(message, ...args);
 }
 
@@ -72,10 +69,6 @@ export const getUUID = (): UniqueID => {
 	try {
 		return crypto.randomUUID() as UniqueID;
 	} catch (_) {
-		return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-			const r = crypto.getRandomValues(new Uint8Array(1))[0];
-			const v = c === 'x' ? (r & 0x0f) : ((r & 0x03) | 0x08);
-			return v.toString(16);
-		}) as UniqueID;
+		return Date.now().toString(36) + Math.random().toString(36).slice(2) as UniqueID;
 	}
 }

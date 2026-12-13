@@ -32,32 +32,36 @@ const createRuleset = (onSet: RuleActionCallback = noop, onDelete: RuleActionCal
 	const eventToID: EventToIDMap = new Map();
 
 	const push = (...toAdd: Rule[]) => {
-		for (let i = 0; i < toAdd.length; i++) {
-			const rule = toAdd[i];
-			// Only add nonexistent rules.
-			if (rules.has(rule.id)) {
+		for (const rule of toAdd) {
+			// Reject rules that already exist or are invalid.
+			if (rules.has(rule.id) || !isRule(rule)) {
 				continue;
 			}
 			rules.set(rule.id, rule);
-			eventToID.set(rule.trigger, [...(eventToID.get(rule.trigger) ?? []), rule.id]);
+			let events = eventToID.get(rule.trigger);
+			if (!events) {
+				events = new Set<UniqueID>();
+			}
+			events.add(rule.id);
+			eventToID.set(rule.trigger, events);
 			onSet(rule, rules, eventToID);
 		}
 	};
 
 	const remove = (...ids: Array<Rule|UniqueID>) => {
-		for (let i = 0; i < ids.length; i++) {
-			const id = resolveId(ids[i]);
+		for (let id of ids) {
+			id = resolveId(id);
 			const rule = rules.get(id);
-			if (!isRule(rule)) {
+			if (!rule) {
 				continue;
 			}
 			const existingRules = eventToID.get(rule.trigger);
 			if (existingRules) {
-				const cleaned = existingRules.filter(r => r !== id);
-				if (cleaned.length === 0) {
+				existingRules.delete(id);
+				if (existingRules.size === 0) {
 					eventToID.delete(rule.trigger);
 				} else {
-					eventToID.set(rule.trigger, cleaned);
+					eventToID.set(rule.trigger, existingRules);
 				}
 			}
 			rules.delete(id);
@@ -75,7 +79,7 @@ const createRuleset = (onSet: RuleActionCallback = noop, onDelete: RuleActionCal
 
 	const getForEvent = (event: Trigger) => {
 		const ids = eventToID.get(event) ?? [];
-		return ids.map(id => rules.get(id)).filter(isRule);
+		return [...ids.values()].map(id => rules.get(id)).filter(r => 'undefined' !== typeof r);
 	}
 
 	return {push, remove, get, all, clear, getForEvent};

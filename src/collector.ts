@@ -8,7 +8,6 @@
  * @module pop/collector
  */
 
-import {unquote} from './util';
 import {makeXPathParserBuilder} from "./xpath";
 import {isCollectorDefinition, isStringSource} from "./guards";
 import type {CollectedData, Key, Pop, Rule, Source, CollectorDefinition} from "./types";
@@ -19,7 +18,7 @@ import type {CollectedData, Key, Pop, Rule, Source, CollectorDefinition} from ".
 const makeCollectorBuilder = (data: CollectedData) => (element: Element) => {
 	const parser = makeXPathParserBuilder(element);
 	return <T extends boolean|string|number>(key: Key, source: Source) => {
-		const value = isStringSource(source) ? unquote(source) : parser(source);
+		const value = isStringSource(source) ? source.slice(1, -1) : parser(source);
 		if ("undefined" === typeof value) {
 			return false;
 		}

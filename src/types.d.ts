@@ -129,7 +129,7 @@ export type RuleMap = Map<UniqueID, Rule>;
  * of {@link UniqueID UniqueIDs} that correspond to {@link Rule rules} in the
  * {@link Ruleset} that listen for that event.
  */
-export type EventToIDMap = Map<Trigger, UniqueID[]>;
+export type EventToIDMap = Map<Trigger, Set<UniqueID>>;
 /**
  * Called when a {@link Rule} is added or removed from the {@link Ruleset}.
  */

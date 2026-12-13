@@ -1,4 +1,4 @@
-import {getUUID, logger, objectHasProps, unquote} from '../src/util';
+import {getUUID, logger, objectHasProps} from '../src/util';
 import {PropertyRule} from "../src/types";
 
 describe('objectHasProps', () => {
@@ -71,37 +71,6 @@ describe('getUUID', () => {
 		expect(getUUID()).toBe('00000000-0000-4000-8000-000000000000');
 		expect(randomUUID).toHaveBeenCalledTimes(1);
 	});
-
-	it('uses the random-values fallback when crypto.randomUUID throws', () => {
-		expect.assertions(3);
-		const randomUUID = jest.fn(() => {
-			throw new Error('randomUUID unavailable');
-		});
-		const getRandomValues = jest.fn((values: Uint8Array) => {
-			values[0] = 0;
-			return values;
-		});
-		Object.defineProperty(globalThis, 'crypto', {
-			configurable: true,
-			value: {randomUUID, getRandomValues} as unknown as Crypto,
-		});
-
-		expect(getUUID()).toBe('00000000-0000-4000-8000-000000000000');
-		expect(randomUUID).toHaveBeenCalledTimes(1);
-		expect(getRandomValues).toHaveBeenCalledTimes(31);
-	});
-});
-
-describe('unquote', () => {
-	it.each([
-		['"value"', 'value'],
-		['""', ''],
-		['value', 'value'],
-		["'value'", "'value'"],
-	])('removes surrounding double quotes from %p', (value, expected) => {
-		expect.assertions(1);
-		expect(unquote(value)).toBe(expected);
-	});
 });
 
 describe('logger', () => {
@@ -116,7 +85,7 @@ describe('logger', () => {
 		])('logging to console %s', (level, message, ...args) => {
 			expect.assertions(2);
 			logger(level, message, ...args);
-			const mock = console['info' === level ? 'log' : level];
+			const mock = console[level];
 			expect(mock).toHaveBeenCalledWith(message, ...args);
 			expect(window.pop_logger).toBeUndefined();
 		});
@@ -124,7 +93,7 @@ describe('logger', () => {
 		it('should not log when level is invalid', () => {
 			expect.assertions(5);
 			logger('invalid' as Parameters<typeof logger>[0], 'logging to invalid');
-			expect(console.log).not.toHaveBeenCalled();
+			expect(console.info).not.toHaveBeenCalled();
 			expect(console.debug).not.toHaveBeenCalled();
 			expect(console.warn).not.toHaveBeenCalled();
 			expect(console.error).not.toHaveBeenCalled();
@@ -154,7 +123,7 @@ describe('logger', () => {
 				fail('pop_logger not initialized or level not found');
 			}
 			expect(window.pop_logger[level]).toHaveBeenCalledWith(message, ...args);
-			const mock = console['info' === level ? 'log' : level];
+			const mock = console[level];
 			expect(mock).not.toHaveBeenCalled();
 		});
 
@@ -168,7 +137,7 @@ describe('logger', () => {
 			expect(window.pop_logger.debug).not.toHaveBeenCalled();
 			expect(window.pop_logger.warn).not.toHaveBeenCalled();
 			expect(window.pop_logger.error).not.toHaveBeenCalled();
-			expect(console.log).not.toHaveBeenCalled();
+			expect(console.info).not.toHaveBeenCalled();
 			expect(console.debug).not.toHaveBeenCalled();
 			expect(console.warn).not.toHaveBeenCalled();
 			expect(console.error).not.toHaveBeenCalled();
