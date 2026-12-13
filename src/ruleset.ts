@@ -5,109 +5,19 @@
  * @module pop/ruleset
  */
 
-import {getUUID, objectHasProps} from './util';
-import {isMatcherDefinition, MatcherDefinition} from './collector';
-
-/**
- * Event a {@link Rule} will listen for.
- */
-export type Trigger = string;
-
-/**
- * Event a {@link Rule} will dispatch on.
- */
-export type Channel = string;
-
-/**
- * Ruleset-unique ID for a given {@link Rule}.
- */
-export type UniqueID = string;
-
-/**
- * Defines an action to be taken by Pop: What to listen for, and how to harvest
- * data when an event is captured.
- */
-export type Rule = {
-	/**
-	 * Unique identifier for this rule. Must be unique within the ruleset.
-	 */
-	id: UniqueID;
-	/**
-	 * Event name (type) that this rule will listen for.
-	 *
-	 * While it can listen to any event, generally the logic run by a rule
-	 * requires that `event.target` be an instance of `HTMLElement`.
-	 */
-	trigger: Trigger;
-	/**
-	 * Event name (type) this rule will dispatch.
-	 */
-	channel: Channel;
-	/**
-	 * Ordered set of {@link MatcherDefinition Matchers}.
-	 */
-	matchers: MatcherDefinition[];
-}
-type RuleMap = Map<UniqueID, Rule>;
-
-/**
- * Map indexed by {@link Trigger Triggers} (event names), containing arrays
- * of {@link UniqueID UniqueIDs} that correspond to {@link Rule rules} in the
- * {@link Ruleset} that listen for that event.
- */
-export type EventToIDMap = Map<Trigger, UniqueID[]>;
-
-/**
- * Called when a {@link Rule} is added or removed from the {@link Ruleset}.
- */
-export type RuleActionCallback = (rule: Rule, rules: RuleMap, events: EventToIDMap) => void;
-
-/**
- * Ruleset object, created with {@link createRuleset}.
- */
-export type Ruleset = {
-	/**
-	 * Add one or more {@link Rule rules} to the set.
-	 *
-	 * Rules with `id`s that already exist in the set will be ignored: If you
-	 * need to replace an existing rule, first {@link remove} it.
-	 */
-	push: (...toAdd: Rule[]) => void;
-
-	/**
-	 * Remove one or more {@link Rule rules} from the set.
-	 *
-	 * {@link Rule} object arguments don't need to exist in the set to be
-	 * removed: This will only extract their `id`s and use those to look up
-	 * rules in the set.
-	 */
-	remove: (...toRemove: Array<Rule|UniqueID>) => void;
-
-	/**
-	 * Retrieve a {@link Rule} from the set.
-	 */
-	get: (id: Rule|UniqueID) => Rule | undefined;
-
-	/**
-	 * Returns an array of all {@link Rule rules} in the set.
-	 */
-	all: () => Rule[];
-
-	/**
-	 * Remove all {@link Rule rules} from the set.
-	 *
-	 * Note that this will call `onDelete` for each rule removed.
-	 */
-	clear: () => void;
-
-	/**
-	 * Return an array of all {@link Rule rules} that match the given {@link Trigger}.
-	 *
-	 * Returns an empty array if no such rules exist, or if there are no known
-	 * events with that name.
-	 */
-	getForEvent: (event: Trigger) => Rule[];
-}
+import {getUUID} from './util';
+import {isRule} from "./guards";
+import {
+	Channel,
+	EventToIDMap,
+	MatcherDefinition,
+	Rule,
+	RuleActionCallback,
+	RuleMap,
+	Ruleset,
+	Trigger,
+	UniqueID
+} from "./types";
 
 const noop = () => undefined;
 
@@ -141,7 +51,15 @@ const createRuleset = (onSet: RuleActionCallback = noop, onDelete: RuleActionCal
 			if (!isRule(rule)) {
 				continue;
 			}
-			eventToID.set(rule.trigger, eventToID.get(rule.trigger)?.filter(r => r !== id) ?? []);
+			const existingRules = eventToID.get(rule.trigger);
+			if (existingRules) {
+				const cleaned = existingRules.filter(r => r !== id);
+				if (cleaned.length === 0) {
+					eventToID.delete(rule.trigger);
+				} else {
+					eventToID.set(rule.trigger, cleaned);
+				}
+			}
 			rules.delete(id);
 			onDelete(rule, rules, eventToID);
 		}
@@ -170,36 +88,6 @@ const createRuleset = (onSet: RuleActionCallback = noop, onDelete: RuleActionCal
  */
 export const resolveId = (id: Rule|UniqueID): UniqueID => {
 	return typeof id === "string" ? id : id.id;
-}
-
-/**
- * Determine if `ruleset` is a {@link Ruleset}.
- */
-export const isRuleset = (ruleset: unknown): ruleset is ReturnType<typeof createRuleset> => {
-	return objectHasProps(ruleset, {
-		push: 'function',
-		remove: 'function',
-		get: 'function',
-		all: 'function',
-		clear: 'function',
-		getForEvent: 'function',
-	});
-}
-
-/**
- * Determine if `rule` is a {@link Rule}.
- */
-export const isRule = (rule: unknown): rule is Rule => {
-	if (!objectHasProps(rule, {
-		id: 'string',
-		trigger: 'string',
-		channel: 'string',
-		matchers: 'array',
-	})) {
-		return false;
-	}
-
-	return rule.matchers.every(isMatcherDefinition);
 }
 
 /**

@@ -3,34 +3,7 @@
  *
  * @module pop/util
  */
-
-declare global {
-	interface Window {
-		pop_logger?: Partial<{
-			info: (message: string, ...args: unknown[]) => void;
-			debug: (message: string, ...args: unknown[]) => void;
-			warn: (message: string, ...args: unknown[]) => void;
-			error: (message: string, ...args: unknown[]) => void;
-		}>;
-	}
-}
-
-export type TypeMap = {
-	string: string;
-	boolean: boolean;
-	number: number;
-	array: Array<unknown>;
-	object: object;
-	function: Function;
-	any: any; // i.e. we just care that the key is set, not what the value type is.
-	undefined: undefined; // i.e. it doesn't exist.
-}
-export type PropertyRule = Record<string, keyof TypeMap>;
-export type ObjectType<P extends PropertyRule> = {
-	[Property in keyof P]: TypeMap[P[Property]];
-}
-export type CSSSelector = string;
-export type CollectedData = Record<string, string | number | boolean>;
+import type {ObjectType, Rule, StringSource, TypeMap, UniqueID} from "./types";
 
 /**
  * Determine if `obj` is an object and has all properties specified in `props`, with the types specified.
@@ -76,18 +49,33 @@ export const logger = (level: 'info'|'debug'|'warn'|'error', message: string, ..
 	logger && logger(message, ...args);
 }
 
+/**
+ * Strip the leading and trailing `"` from a {@link StringSource}.
+ *
+ * This will only trim if *both* leading and trailing `"` exist.
+ *
+ * @param string
+ */
 export const unquote = (string: string) => {
 	return string.replace(/^"(.*)"$/, '$1');
 }
 
-export const getUUID = () => {
+/**
+ * Returns a UUID.
+ *
+ * If the context allows it, this will use {@link https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID crypto.randomUUID()}; otherwise it will fall back to a slightly
+ * less effective method. This is intended to be a "best effort" for generating a unique ID: Ideally in contexts
+ * where a truly unique ID is required (i.e. when creating a {@link Rule}) you pass a UUID on creation to guarantee
+ * uniqueness.
+ */
+export const getUUID = (): UniqueID => {
 	try {
-		return crypto.randomUUID();
+		return crypto.randomUUID() as UniqueID;
 	} catch (_) {
 		return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
 			const r = crypto.getRandomValues(new Uint8Array(1))[0];
 			const v = c === 'x' ? (r & 0x0f) : ((r & 0x03) | 0x08);
 			return v.toString(16);
-		});
+		}) as UniqueID;
 	}
 }

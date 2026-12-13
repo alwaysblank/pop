@@ -1,32 +1,37 @@
-import createRuleset, {isRuleset, Rule, Ruleset} from './ruleset';
-import makeCollectorBuilder, {MatcherAction} from './collector';
-import {CollectedData, objectHasProps} from './util';
+import createRuleset, {createRule} from './ruleset';
+import makeCollectorBuilder, {createCollectorDefinition} from './collector';
+import {objectHasProps} from './util';
 import PopEvent from './event';
-
-/**
- * `EventTarget` that can receive events that bubble up the DOM.
- */
-export type Hub = Window|Document|DocumentFragment|HTMLElement;
-
-/**
- * The primary entry point for Pop when interacting at runtime.
- */
-export type Pop = {
-	rules: Ruleset,
-}
+import {createMatcherDefinition, MatcherAction} from "./matcher";
+import type {CollectedData, Hub, Pop, Rule, Trigger} from "./types";
+import {isRuleset} from "./guards";
 
 const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
 
 /**
  * Create a {@link Pop} instance.
+ *
  * @param hub An `EventTarget` that can receive events that bubble up the DOM—usually `window`.
  * @param [initialRules] An array of {@link Rule} instances.
  */
 const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 	const controller = new AbortController();
 	const rules = createRuleset(
+		/**
+		 * This will be called for events that are shared between rules, but because the listener
+		 * signals are identical the browser API won't duplicate the listener.
+		 */
 		rule => hub.addEventListener(rule.trigger, eventHandler, {signal: controller.signal}),
-		rule => hub.removeEventListener(rule.trigger, eventHandler),
+		/**
+		 * The browser API registers only a single listener per event, so we only want to remove
+		 * a listener for a given trigger if no other rule relies on it.
+		 */
+		(rule, _, eventList) => {
+			if (eventList.has(rule.trigger)) {
+				return;
+			}
+			hub.removeEventListener(rule.trigger, eventHandler)
+		},
 	)
 
 	const evaluateRule = async (rule: Rule, event: Event) => {
@@ -62,7 +67,7 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 	}
 
 	const eventHandler = (event: Event) => {
-		const eventRules = rules.getForEvent(event.type);
+		const eventRules = rules.getForEvent(event.type as Trigger);
 		for (let i = 0; i < eventRules.length; i++) {
 			evaluateRule(eventRules[i], event);
 		}
@@ -70,19 +75,15 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 
 	rules.push(...initialRules);
 
-	const pop = {rules};
-
-	// We don't really want these being overwritten.
-	Object.defineProperties(pop, {
-		rules: {
-			value: rules,
-			writable: false,
-			configurable: false,
+	return {
+		rules,
+		rule: {create: createRule},
+		matcher: {
+			create: createMatcherDefinition,
+			actions: MatcherAction,
 		},
-
-	})
-
-	return pop;
+		collector: {create: createCollectorDefinition},
+	};
 }
 
 /**

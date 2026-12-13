@@ -8,6 +8,7 @@
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "outDir": "dist",
+    "rootDirs": ["./src", "./tests"],
     "types": ["node", "jest", "@types/jest"]
   },
   "include": ["src"]

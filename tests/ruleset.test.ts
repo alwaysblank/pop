@@ -1,19 +1,22 @@
-import createRuleset, {createRule, isRule, resolveId, Rule} from '../src/ruleset';
-import {MatcherAction, MatcherDefinition} from '../src/collector';
+import createRuleset, {createRule, resolveId} from '../src/ruleset';
+import {MatcherAction} from "../src/matcher";
+import {EventToIDMap, MatcherDefinition, Rule} from "../src/types";
+import {isRule} from "../src/guards";
+import {channel, key, selector, sourceString, trigger, uniqueId} from "./test-helpers";
 
 const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
 
 const makeRule = (
 	id: string,
-	trigger: string = 'click',
-	channel: string = 'test/channel',
+	triggerName: string = 'click',
+	channelName: string = 'test/channel',
 	matchers: MatcherDefinition[] = [{
-		selector: 'button',
+		selector: selector('button'),
 		action: COLLECT,
-		collectors: [{sources: ['"value"'], key: 'value'}],
+		collectors: [{sources: [sourceString('"value"')], key: key('value')}],
 	}],
 ): Rule => {
-	return {id, trigger, channel, matchers};
+	return {id: uniqueId(id), trigger: trigger(triggerName), channel: channel(channelName), matchers};
 };
 
 describe('Rules', () => {
@@ -54,7 +57,7 @@ describe('Rules', () => {
 		rules.push(first, duplicate);
 
 		expect(rules.all()).toEqual([first]);
-		expect(rules.getForEvent('submit')).toEqual([]);
+		expect(rules.getForEvent(trigger('submit'))).toEqual([]);
 	});
 
 	it('calls onSet with the added rule and this Rules instance', () => {
@@ -63,9 +66,9 @@ describe('Rules', () => {
 		const onSet = jest.fn((r, rs, evs) => {
 			expect(r).toBe(rule);
 			expect(rs).toBeInstanceOf(Map);
-			expect(rs.get('one')).toBe(rule);
+			expect(rs.get(uniqueId('one'))).toBe(rule);
 			expect(evs).toBeInstanceOf(Map);
-			expect(evs.get('click')).toStrictEqual(['one']);
+			expect(evs.get(trigger('click'))).toStrictEqual([uniqueId('one')]);
 		});
 		const rules = createRuleset(onSet);
 
@@ -80,7 +83,7 @@ describe('Rules', () => {
 		const rules = createRuleset();
 		rules.push(rule);
 
-		expect(rules.get('one')).toBe(rule);
+		expect(rules.get(uniqueId('one'))).toBe(rule);
 	});
 
 	it('gets a rule by rule object', () => {
@@ -94,7 +97,7 @@ describe('Rules', () => {
 
 	it('returns undefined for an unknown ID', () => {
 		expect.assertions(1);
-		expect(createRuleset().get('missing')).toBeUndefined();
+		expect(createRuleset().get(uniqueId('missing'))).toBeUndefined();
 	});
 
 	it('returns rules in insertion order', () => {
@@ -115,7 +118,7 @@ describe('Rules', () => {
 		const rules = createRuleset();
 		rules.push(clickRule, submitRule);
 
-		expect(rules.getForEvent('click')).toEqual([clickRule]);
+		expect(rules.getForEvent(trigger('click'))).toEqual([clickRule]);
 	});
 
 	it('returns all rules registered for the same event', () => {
@@ -125,7 +128,7 @@ describe('Rules', () => {
 		const rules = createRuleset();
 		rules.push(first, second);
 
-		expect(rules.getForEvent('click')).toEqual([first, second]);
+		expect(rules.getForEvent(trigger('click'))).toEqual([first, second]);
 	});
 
 	it('returns an empty array when no rules match an event', () => {
@@ -133,7 +136,7 @@ describe('Rules', () => {
 		const rules = createRuleset();
 		rules.push(makeRule('one'))
 
-		expect(rules.getForEvent('submit')).toEqual([]);
+		expect(rules.getForEvent(trigger('submit'))).toEqual([]);
 	});
 
 	it('deletes a rule by ID', () => {
@@ -142,9 +145,9 @@ describe('Rules', () => {
 		const rule = makeRule('one');
 		rules.push(rule);
 
-		rules.remove('one');
+		rules.remove(uniqueId('one'));
 
-		expect(rules.get('one')).toBeUndefined();
+		expect(rules.get(uniqueId('one'))).toBeUndefined();
 		expect(rules.all()).toEqual([]);
 	});
 
@@ -183,7 +186,7 @@ describe('Rules', () => {
 
 		rules.remove(rule);
 
-		expect(rules.getForEvent('click')).toEqual([otherRule]);
+		expect(rules.getForEvent(trigger('click'))).toEqual([otherRule]);
 	});
 
 	it('ignores deletion of an unknown ID', () => {
@@ -192,27 +195,76 @@ describe('Rules', () => {
 		const rules = createRuleset();
 		rules.push(rule);
 
-		rules.remove('missing');
+		rules.remove(uniqueId('missing'));
 
 		expect(rules.all()).toEqual([rule]);
 	});
 
-	it('calls onDelete with the deleted rule and this Rules instance', () => {
-		expect.assertions(6);
+	it('removes a rule when its event index is missing', () => {
+		expect.assertions(3);
 		const rule = makeRule('one');
-		const onDelete = jest.fn((r, rs, evs: Map<string, string[]>) => {
+		const onDelete = jest.fn();
+		const rules = createRuleset((added, _rules, eventToID) => {
+			eventToID.delete(added.trigger);
+		}, onDelete);
+		rules.push(rule);
+
+		rules.remove(rule);
+
+		expect(rules.all()).toEqual([]);
+		expect(onDelete.mock.calls[0][2].has(rule.trigger)).toBe(false);
+		expect(onDelete.mock.calls[0][2].get(rule.trigger)).toBeUndefined();
+	});
+
+	it('calls onDelete with the deleted rule and this Rules instance', () => {
+		expect.assertions(7);
+		const rule = makeRule('one');
+		const onDelete = jest.fn((r, rs, evs: EventToIDMap) => {
 			expect(r).toBe(rule);
 			expect(rs).toBeInstanceOf(Map);
-			expect(rs.get('one')).toBeUndefined();
-			expect(evs.get('click')).toStrictEqual([]);
+			expect(rs.get(uniqueId('one'))).toBeUndefined();
+			expect(evs.has(trigger('click'))).toBe(false);
+			expect(evs.get(trigger('click'))).toBeUndefined();
 		});
 		const rules = createRuleset(() => undefined, onDelete);
 		rules.push(rule);
 		expect(rules.all()).toEqual([rule]);
 
-		rules.remove('one');
+		rules.remove(uniqueId('one'));
 
 		expect(onDelete).toHaveBeenCalledTimes(1);
+	});
+
+	it('updates the event index before each deletion callback', () => {
+		expect.assertions(2);
+		const firstRule = makeRule('first');
+		const secondRule = makeRule('second');
+		const readdedRule = makeRule('readded');
+		const observedSetIndexes: Array<[boolean, string[] | undefined]> = [];
+		const observedIndexes: Array<[boolean, string[] | undefined]> = [];
+		const rules = createRuleset(
+			(rule, _rules, eventToID) => {
+				observedSetIndexes.push([eventToID.has(rule.trigger), eventToID.get(rule.trigger)]);
+			},
+			(rule, _rules, eventToID) => {
+				observedIndexes.push([eventToID.has(rule.trigger), eventToID.get(rule.trigger)]);
+			},
+		);
+		rules.push(firstRule, secondRule);
+
+		rules.remove(firstRule);
+		rules.remove(secondRule);
+		rules.push(readdedRule);
+
+		expect(observedSetIndexes).toEqual([
+			[true, [firstRule.id]],
+			[true, [firstRule.id, secondRule.id]],
+			[true, [readdedRule.id]],
+		]);
+		expect(observedIndexes).toEqual([
+			[true, [secondRule.id]],
+			[false, undefined],
+		]);
 	});
 
 	it('clears all rules', () => {
@@ -224,8 +276,8 @@ describe('Rules', () => {
 		rules.clear();
 
 		expect(rules.all()).toEqual([]);
-		expect(rules.getForEvent('click')).toEqual([]);
-		expect(rules.getForEvent('submit')).toEqual([]);
+		expect(rules.getForEvent(trigger('click'))).toEqual([]);
+		expect(rules.getForEvent(trigger('submit'))).toEqual([]);
 	});
 
 	it('calls onDelete for each cleared rule', () => {
@@ -254,15 +306,15 @@ describe('Rules', () => {
 
 	it('resolves an ID to itself', () => {
 		expect.assertions(1);
-		expect(resolveId('one')).toBe('one');
+		expect(resolveId(uniqueId('one'))).toBe('one');
 	});
 
 	it('recognizes a valid rule', () => {
 		expect.assertions(1);
 		const rule = makeRule('one', 'click', 'test/channel', [
-			{selector: 'button', action: COLLECT, collectors: [{sources: ['"value"'], key: 'value'}]},
-			{selector: 'button', action: COLLECT_THEN_TERMINATE, collectors: [{sources: ['"value"'], key: 'value'}]},
-			{selector: 'button', action: TERMINATE},
+			{selector: selector('button'), action: COLLECT, collectors: [{sources: [sourceString('"value"')], key: key('value')}]},
+			{selector: selector('button'), action: COLLECT_THEN_TERMINATE, collectors: [{sources: [sourceString('"value"')], key: key('value')}]},
+			{selector: selector('button'), action: TERMINATE},
 		]);
 
 		expect(isRule(rule)).toBe(true);
@@ -292,8 +344,8 @@ describe('Rules', () => {
 		{id: 'one', event: 1, matchers: []} as unknown as Rule,
 		{...makeRule('one'), matchers: [{selector: 'button', action: 'UNKNOWN'} as unknown as MatcherDefinition]},
 		{...makeRule('one'), matchers: [{selector: 'button', action: COLLECT, collectors: [{sources: ['//*['], key: 'value'}]} as unknown as MatcherDefinition]},
-	])('will not create invalid rules: %p', ({id, trigger, channel, matchers}) => {
+	])('will not create invalid rules: %p', ({id, trigger: triggerName, channel: channelName, matchers}) => {
 		expect.assertions(1);
-		expect(() => createRule(trigger, channel, matchers, id)).toThrow('Invalid rule');
+		expect(() => createRule(trigger(triggerName), channel(channelName), matchers, uniqueId(id))).toThrow('Invalid rule');
 	})
 });
