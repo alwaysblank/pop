@@ -1,6 +1,6 @@
 import createRuleset, {isRuleset, Rule, Ruleset} from './ruleset';
-import makeCollectorBuilder, {MatcherAction, SourceTypeMap} from './collector';
-import {CollectedData, objectHasProps, toBoolean, toNumber, toString} from './util';
+import makeCollectorBuilder, {MatcherAction} from './collector';
+import {CollectedData, objectHasProps} from './util';
 import PopEvent from './event';
 
 /**
@@ -34,10 +34,9 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 		const data: CollectedData = {};
 		const {matchers, channel} = rule;
 		const needsElement = makeCollectorBuilder(data);
-		const converters = [toNumber, toString, toBoolean]
 		forElements: for (let i = 0; i < elements.length; i++) {
 			const element = elements[i];
-			const needsType = needsElement(element)
+			const parser = needsElement(element)
 			for (let j = 0; j < matchers.length; j++) {
 				const matcher = matchers[j];
 				if (!element.matches(matcher.selector)) {
@@ -46,10 +45,11 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 				if (matcher.action === COLLECT || matcher.action === COLLECT_THEN_TERMINATE) {
 					const {collectors} = matcher;
 					for (let k = 0; k < collectors.length; k++) {
-						const {key, type, sources} = collectors[k];
-						const parser = needsType(type);
+						const {key, sources} = collectors[k];
 						for (let l = 0; l < sources.length; l++) {
-							if (parser<SourceTypeMap[typeof type]>(key, sources[l], converters[type - 1])) break;
+							if (parser(key, sources[l])) {
+								break;
+							}
 						}
 					}
 				}
@@ -72,10 +72,14 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 
 	const pop = {rules};
 
-	// This would break the whole thing, so try to prevent it.
-	Object.defineProperty(pop, 'rules', {
-		writable: false,
-		configurable: false,
+	// We don't really want these being overwritten.
+	Object.defineProperties(pop, {
+		rules: {
+			value: rules,
+			writable: false,
+			configurable: false,
+		},
+
 	})
 
 	return pop;

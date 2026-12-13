@@ -1,15 +1,14 @@
 import {createRule, type Rule} from '../src/ruleset';
 import createPop from '../src/pop';
-import {MatcherAction, ResultType} from '../src/collector';
+import {MatcherAction} from '../src/collector';
 
 const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
-const {STRING, BOOLEAN, NUMBER} = ResultType;
 
 const makeRule = (id: string, trigger: string = 'click', channel: string = 'test/channel', selector = 'button', source = '"value"'): Rule => {
 	return createRule(trigger, channel, [{
 		selector,
 		action: COLLECT,
-		collectors: [{sources: [source], type: STRING, key: id}]
+		collectors: [{sources: [source], key: id}]
 	}], id)
 };
 
@@ -111,7 +110,7 @@ describe('Pop', () => {
 		const pop = createPop(dispatcher);
 		const channel = 'channel/click';
 		dispatcher.addEventListener(channel, onDispatch);
-		const rule = makeRule('label', 'click', channel, 'button', './/span/text()');
+		const rule = makeRule('label', 'click', channel, 'button', 'string(.//span/text())');
 		pop.rules.push(rule);
 		expect(onDispatch).not.toHaveBeenCalled();
 
@@ -135,7 +134,7 @@ describe('Pop', () => {
 		const pop = createPop(dispatcher);
 		const channel = 'channel/click';
 		dispatcher.addEventListener(channel, onDispatch);
-		const rule = makeRule('label', 'click', channel, 'button', './/span/text()');
+		const rule = makeRule('label', 'click', channel, 'button', 'string(.//span/text())');
 		pop.rules.push(rule);
 		expect(onDispatch).not.toHaveBeenCalled();
 
@@ -172,7 +171,7 @@ describe('Pop', () => {
 	it('dispatches separately for each rule matching the event', () => {
 		expect.assertions(4);
 		const pop = createPop(dispatcher);
-		const source = './/span/text()';
+		const source = 'string(.//span/text())';
 		pop.rules.push(
 			makeRule('first', 'click', 'test/channel', 'button', source),
 			makeRule('second', 'click', 'test/channel', 'button', source)
@@ -196,13 +195,13 @@ describe('Pop', () => {
 			{
 				selector: 'button',
 				action: COLLECT,
-				collectors: [{sources: ['"button value"'], type: STRING, key: 'button'}]
+				collectors: [{sources: ['"button value"'], key: 'button'}]
 			},
-			{selector: 'span', action: COLLECT, collectors: [{sources: ['"span value"'], type: STRING, key: 'span'}]},
+			{selector: 'span', action: COLLECT, collectors: [{sources: ['"span value"'], key: 'span'}]},
 			{
 				selector: 'h1',
 				action: COLLECT,
-				collectors: [{sources: ['"heading value"'], type: STRING, key: 'heading'}]
+				collectors: [{sources: ['"heading value"'], key: 'heading'}]
 			},
 		], 'scoped'));
 		dispatcher.addEventListener('test/channel', onDispatch);
@@ -221,12 +220,12 @@ describe('Pop', () => {
 			{
 				selector: 'button',
 				action: COLLECT,
-				collectors: [{sources: ['"button value"'], type: STRING, key: 'button'}]
+				collectors: [{sources: ['"button value"'], key: 'button'}]
 			},
 			{
 				selector: 'div',
 				action: COLLECT,
-				collectors: [{sources: ['"ancestor value"'], type: STRING, key: 'ancestor'}]
+				collectors: [{sources: ['"ancestor value"'], key: 'ancestor'}]
 			},
 		], 'collect'));
 		dispatcher.addEventListener('test/channel', onDispatch);
@@ -245,14 +244,14 @@ describe('Pop', () => {
 			{
 				selector: 'button',
 				action: COLLECT_THEN_TERMINATE,
-				collectors: [{sources: ['"first"'], type: STRING, key: 'collected'}]
+				collectors: [{sources: ['"first"'], key: 'collected'}]
 			},
 			{
 				selector: 'button',
 				action: COLLECT,
-				collectors: [{sources: ['"later matcher"'], type: STRING, key: 'later'}]
+				collectors: [{sources: ['"later matcher"'], key: 'later'}]
 			},
-			{selector: 'div', action: COLLECT, collectors: [{sources: ['"ancestor"'], type: STRING, key: 'ancestor'}]},
+			{selector: 'div', action: COLLECT, collectors: [{sources: ['"ancestor"'], key: 'ancestor'}]},
 		], 'collect-then-stop'));
 		dispatcher.addEventListener('test/channel', onDispatch);
 
@@ -271,9 +270,9 @@ describe('Pop', () => {
 			{
 				selector: 'button',
 				action: COLLECT,
-				collectors: [{sources: ['"later matcher"'], type: STRING, key: 'later'}]
+				collectors: [{sources: ['"later matcher"'], key: 'later'}]
 			},
-			{selector: 'div', action: COLLECT, collectors: [{sources: ['"ancestor"'], type: STRING, key: 'ancestor'}]},
+			{selector: 'div', action: COLLECT, collectors: [{sources: ['"ancestor"'], key: 'ancestor'}]},
 		], 'stop'));
 		dispatcher.addEventListener('test/channel', onDispatch);
 
@@ -292,9 +291,9 @@ describe('Pop', () => {
 				selector: 'button',
 				action: COLLECT,
 				collectors: [
-					{sources: ['.//span/@missing', '"fallback"'], type: STRING, key: 'fallback'},
-					{sources: ['"false"', '"true"'], type: BOOLEAN, key: 'falseValue'},
-					{sources: ['"0"', '"1"'], type: NUMBER, key: 'zeroValue'},
+					{sources: ['string(.//missing)', '"fallback"', '"later"'], key: 'fallback'},
+					{sources: ['boolean(.//missing)', 'boolean(.//span)'], key: 'falseValue'},
+					{sources: ['number(0)', 'number(1)'], key: 'zeroValue'},
 				],
 			},
 		], 'sources'));

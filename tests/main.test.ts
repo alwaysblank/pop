@@ -1,5 +1,5 @@
 import {createRule, Rule} from '../src/ruleset';
-import {MatcherAction, ResultType} from '../src/collector';
+import {MatcherAction} from '../src/collector';
 
 const makeRule = (): Rule => createRule('click', 'test/channel', [
 	{
@@ -7,7 +7,6 @@ const makeRule = (): Rule => createRule('click', 'test/channel', [
 		action: MatcherAction.COLLECT,
 		collectors: [{
 			sources: ['"value"'],
-			type: ResultType.STRING,
 			key: 'value'
 		}],
 	}

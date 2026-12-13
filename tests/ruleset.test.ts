@@ -1,5 +1,5 @@
 import createRuleset, {createRule, isRule, resolveId, Rule} from '../src/ruleset';
-import {MatcherAction, ResultType, MatcherDefinition} from '../src/collector';
+import {MatcherAction, MatcherDefinition} from '../src/collector';
 
 const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
 
@@ -10,7 +10,7 @@ const makeRule = (
 	matchers: MatcherDefinition[] = [{
 		selector: 'button',
 		action: COLLECT,
-		collectors: [{sources: ['"value"'], type: ResultType.STRING, key: 'value'}],
+		collectors: [{sources: ['"value"'], key: 'value'}],
 	}],
 ): Rule => {
 	return {id, trigger, channel, matchers};
@@ -260,8 +260,8 @@ describe('Rules', () => {
 	it('recognizes a valid rule', () => {
 		expect.assertions(1);
 		const rule = makeRule('one', 'click', 'test/channel', [
-			{selector: 'button', action: COLLECT, collectors: [{sources: ['"value"'], type: ResultType.STRING, key: 'value'}]},
-			{selector: 'button', action: COLLECT_THEN_TERMINATE, collectors: [{sources: ['"value"'], type: ResultType.STRING, key: 'value'}]},
+			{selector: 'button', action: COLLECT, collectors: [{sources: ['"value"'], key: 'value'}]},
+			{selector: 'button', action: COLLECT_THEN_TERMINATE, collectors: [{sources: ['"value"'], key: 'value'}]},
 			{selector: 'button', action: TERMINATE},
 		]);
 
@@ -280,7 +280,7 @@ describe('Rules', () => {
 		{id: 'one'},
 		{id: 'one', event: 1, matchers: []},
 		{...makeRule('one'), matchers: [{selector: 'button', action: 'UNKNOWN'} as unknown as MatcherDefinition]},
-		{...makeRule('one'), matchers: [{selector: 'button', action: COLLECT, collectors: [{sources: [], type: 'UNKNOWN', key: 'value'}]} as unknown as MatcherDefinition]},
+		{...makeRule('one'), matchers: [{selector: 'button', action: COLLECT, collectors: [{sources: ['//*['], key: 'value'}]} as unknown as MatcherDefinition]},
 	])('rejects an invalid rule: %p', (rule) => {
 		expect.assertions(1);
 		expect(isRule(rule)).toBe(false);
@@ -291,7 +291,7 @@ describe('Rules', () => {
 		{id: 'one'} as Rule,
 		{id: 'one', event: 1, matchers: []} as unknown as Rule,
 		{...makeRule('one'), matchers: [{selector: 'button', action: 'UNKNOWN'} as unknown as MatcherDefinition]},
-		{...makeRule('one'), matchers: [{selector: 'button', action: COLLECT, collectors: [{sources: [], type: 'UNKNOWN', key: 'value'}]} as unknown as MatcherDefinition]},
+		{...makeRule('one'), matchers: [{selector: 'button', action: COLLECT, collectors: [{sources: ['//*['], key: 'value'}]} as unknown as MatcherDefinition]},
 	])('will not create invalid rules: %p', ({id, trigger, channel, matchers}) => {
 		expect.assertions(1);
 		expect(() => createRule(trigger, channel, matchers, id)).toThrow('Invalid rule');

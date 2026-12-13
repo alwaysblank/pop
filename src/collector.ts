@@ -13,19 +13,20 @@ import {Rule} from './ruleset';
 import {CollectedData, CSSSelector, logger, objectHasProps, unquote} from './util';
 
 /**
- * XPath expression used to extract data from the DOM.
+ * Identifies a string containing an XPath expression, which will be evaluated against the matched DOM element if its associated {@link CollectorDefinition} matches.
+ *
+ * This is in contrast to {@link StringSource} strings, which are string literals that are simply returned,
+ * not evaluated.
  */
 export type XPathSource = string;
 
 /**
- * String which will simply be returned as-is when a rule matches.
+ * Identifies a string literal sources, which will simply be returned if their associated {@link CollectorDefinition} matches.
+ *
+ * This is in contrast to {@link XPathSource} strings, which represent an XPath expression, and which will be evaluated
+ * against the matched DOM element to determine what to return.
  */
 export type StringSource = string;
-
-/**
- * The value type expected to be returned by a {@link CollectorDefinition}.
- */
-export type Type = keyof SourceTypeMap;
 
 /**
  *
@@ -34,13 +35,7 @@ export type Key = string;
 export type Source = StringSource | XPathSource;
 export type CollectorDefinition = {
 	sources: Source[];
-	type: Type;
 	key: Key;
-}
-export type SourceTypeMap = {
-	1: number;
-	2: string;
-	3: boolean;
 }
 export type Collect = {
 	action: typeof MatcherAction['COLLECT'];
@@ -57,7 +52,6 @@ export type Terminate = {
 	selector: CSSSelector;
 }
 export type MatcherDefinition = Collect | CollectThenTerminate | Terminate;
-type XPathType = XPathResult['BOOLEAN_TYPE'] | XPathResult['NUMBER_TYPE'] | XPathResult['STRING_TYPE'];
 
 export const MatcherAction = {
 	COLLECT: 1,
@@ -65,22 +59,15 @@ export const MatcherAction = {
 	TERMINATE: 3,
 } as const;
 
-export const ResultType = {
-	NUMBER: 1,
-	STRING: 2,
-	BOOLEAN: 3,
-} as const;
-
-const makeCollectorBuilder = (data: CollectedData) => (element: Element) => (type: Type) => {
-	const parser = makeXPathParserBuilder(element)(type);
-	return <T extends boolean|string|number>(key: Key, source: Source, converter: (value: unknown) => T) => {
+const makeCollectorBuilder = (data: CollectedData) => (element: Element) => {
+	const parser = makeXPathParserBuilder(element);
+	return <T extends boolean|string|number>(key: Key, source: Source) => {
 		const value = isStringSource(source) ? unquote(source) : parser(source);
-		try {
-			data[key] = converter(value);
-			return true;
-		} catch (_) {
+		if ("undefined" === typeof value) {
 			return false;
 		}
+		data[key] = value;
+		return true;
 	}
 }
 
@@ -108,13 +95,13 @@ export const getXPathExpression = (pathString: string): undefined | XPathExpress
 /**
  * Build a parser for individual XPath expressions.
  */
-export const makeXPathParserBuilder = (el: Element) => (type: XPathType) => (path: XPathSource) => {
+export const makeXPathParserBuilder = (el: Element) => (path: XPathSource) => {
 	const expression = getXPathExpression(path);
 	if (!(expression instanceof XPathExpression)) return undefined;
 	try {
 		const result = expression.evaluate(
 			el,
-			type,
+			XPathResult.ANY_TYPE,
 		);
 		if (1 === result.resultType) {
 			return Number.isFinite( result.numberValue ) ? result.numberValue : undefined;
@@ -144,13 +131,12 @@ export const isXPathSource = (source: unknown): source is XPathSource => {
 export const isCollectorDefinition = (definition: unknown): definition is CollectorDefinition => {
 	if (!objectHasProps(definition, {
 		sources: 'array',
-		type: 'number',
 		key: 'string',
 	})) {
 		return false;
 	}
 
-	return definition.sources.every(s => isStringSource(s) || isXPathSource(s)) && [1,2,3].includes(definition.type);
+	return definition.sources.every(s => isStringSource(s) || isXPathSource(s));
 }
 
 const selectorFragment = document.createDocumentFragment();
@@ -206,8 +192,8 @@ export function makeMatcherDefinition(action: MatcherDefinition['action'], selec
 	return matcher;
 }
 
-export const makeCollectorDefinition = (key: Key, type: Type, ...sources: Source[] ) => {
-	const collector = {key, type, sources};
+export const makeCollectorDefinition = (key: Key, ...sources: Source[] ) => {
+	const collector = {key, sources};
 	if (!isCollectorDefinition(collector)) {
 		throw new Error('Invalid collector definition');
 	}
