@@ -6,11 +6,9 @@
 
 import createRuleset, {createRule} from './ruleset';
 import makeCollectorBuilder, {createCollectorDefinition} from './collector';
-import {objectHasProps} from './util';
 import PopEvent from './event';
 import {createMatcherDefinition, MatcherAction} from "./matcher";
 import type {CollectedData, Hub, Pop, Rule, Trigger} from "./types";
-import {isRuleset} from "./guards";
 
 const {COLLECT} = MatcherAction;
 
@@ -82,15 +80,6 @@ const createPop = (hub: Hub, initialRules: Rule[] = []): Pop => {
 		},
 		collector: {create: createCollectorDefinition},
 	};
-}
-
-/**
- * Determine whether a value is a {@link Pop} instance.
- */
-export const isPop = (pop: unknown): pop is Pop => {
-	return objectHasProps(pop, {
-		rules: 'object',
-	}) && isRuleset(pop.rules);
 }
 
 export default createPop;

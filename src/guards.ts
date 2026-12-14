@@ -7,7 +7,16 @@
 import {objectHasProps} from "./util";
 import {MatcherAction} from "./matcher";
 import {createXPathExpression} from "./xpath";
-import {CollectorDefinition, CSSSelector, MatcherDefinition, Rule, Ruleset, StringSource, XPathSource} from "./types";
+import type {
+    CollectorDefinition,
+    CSSSelector,
+    MatcherDefinition,
+    Pop,
+    Rule,
+    Ruleset,
+    StringSource,
+    XPathSource
+} from "./types";
 
 const selectorFragment = document.createDocumentFragment();
 /**
@@ -102,4 +111,12 @@ export const isRule = (rule: unknown): rule is Rule => {
     }
 
     return rule.matchers.every(isMatcherDefinition);
+}
+/**
+ * Determine whether a value is a {@link Pop} instance.
+ */
+export const isPop = (pop: unknown): pop is Pop => {
+    return objectHasProps(pop, {
+        rules: 'object',
+    }) && isRuleset(pop.rules);
 }

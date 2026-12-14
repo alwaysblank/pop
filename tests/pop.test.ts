@@ -1,9 +1,9 @@
 import {createRule} from '../src/ruleset';
-import createPop, {isPop} from '../src/pop';
+import createPop from '../src/pop';
 
 import {MatcherAction} from "../src/matcher";
 import {CollectorDefinition, MatcherDefinition, Rule} from "../src/types";
-import {isStringSource} from "../src/guards";
+import {isPop, isStringSource} from "../src/guards";
 import {channel, key, selector, sourceString, sourceXpath, trigger, uniqueId} from "./test-helpers";
 
 const {COLLECT, COLLECT_THEN_TERMINATE, TERMINATE} = MatcherAction;
