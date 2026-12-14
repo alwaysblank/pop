@@ -1,3 +1,9 @@
+/**
+ * Pop is a library for declaratively harvesting data from the DOM in response to specified events.
+ *
+ * @module pop
+ */
+
 import createRuleset, {createRule} from './ruleset';
 import makeCollectorBuilder, {createCollectorDefinition} from './collector';
 import {objectHasProps} from './util';

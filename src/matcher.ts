@@ -1,3 +1,9 @@
+/**
+ * Logic for creating matcher definitions.
+ *
+ * @module pop/matcher
+ */
+
 import {isMatcherDefinition} from "./guards";
 import {Collect, CollectorDefinition, CollectThenTerminate, CSSSelector, MatcherDefinition, Terminate} from "./types";
 

@@ -1,3 +1,9 @@
+/**
+ * Logic for creating XPath expressions and parsers.
+ *
+ * @module pop/xpath
+ */
+
 import {logger} from "./util";
 import {XPathSource} from "./types";
 
